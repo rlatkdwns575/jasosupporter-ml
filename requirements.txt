@@ -1,0 +1,26 @@
+# Core ML
+torch>=2.2
+transformers>=4.44
+peft>=0.12
+trl>=0.9
+datasets>=2.20
+accelerate>=0.33
+bitsandbytes>=0.43; platform_system != "Windows"
+
+# PPFT encoder
+sentence-transformers>=3.0
+
+# Preprocessing / PII
+spacy>=3.7
+
+# Evaluation
+numpy>=1.26
+pandas>=2.1
+
+# Config
+pyyaml>=6.0
+jsonschema>=4.20
+
+# Dev
+ruff>=0.4
+pytest>=8.0

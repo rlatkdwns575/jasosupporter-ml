@@ -1,0 +1,15 @@
+[project]
+name = "jasosupporter-ml"
+version = "0.1.0"
+description = "JasoSupporter ML training pipeline: QLoRA SFT + PPFT privacy-preserving fine-tuning"
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

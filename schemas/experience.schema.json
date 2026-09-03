@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Experience",
+  "description": "사용자 경험 단위. Context/Problem/Role/Action/Evidence/Result/Insight를 분리 관리한다.",
+  "type": "object",
+  "required": ["experience_id", "facts", "evidence", "allowed_insights"],
+  "properties": {
+    "experience_id": {
+      "type": "string",
+      "pattern": "^EXP_\\d{3,}$",
+      "description": "고유 식별자 (예: EXP_001)"
+    },
+    "facts": {
+      "type": "object",
+      "required": ["project", "context", "roles", "problems", "actions", "results"],
+      "properties": {
+        "project": { "type": "string", "description": "프로젝트/활동명 (가명화 시 <PROJECT_n>)" },
+        "context": { "type": "string", "description": "어떤 프로젝트인가 — 배경 설명" },
+        "roles": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "내 역할 목록"
+        },
+        "problems": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "무슨 문제가 있었나"
+        },
+        "actions": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "무엇을 했나"
+        },
+        "results": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "결과는 무엇인가"
+        },
+        "technologies": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "사용 기술 스택"
+        },
+        "duration": { "type": "string", "description": "기간 (예: 2024.03 ~ 2024.06)" },
+        "team_size": { "type": "integer", "description": "팀 인원" }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "name"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["metric", "award", "tech", "outcome", "period", "team"],
+            "description": "근거 유형"
+          },
+          "name": { "type": "string" },
+          "value": { "description": "수치 값 (숫자 또는 문자열)" },
+          "unit": { "type": "string" },
+          "before": { "description": "개선 전 값" },
+          "after": { "description": "개선 후 값" }
+        }
+      },
+      "description": "객관적 근거 (수치, 수상, 성과 등)"
+    },
+    "allowed_insights": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "이 경험에서 도출 가능한 인사이트 목록"
+    },
+    "forbidden_claims": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "이 경험에서 절대 주장하면 안 되는 사항"
+    },
+    "pii": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["placeholder", "real_value", "category"],
+        "properties": {
+          "placeholder": { "type": "string", "pattern": "^<[A-Z_]+_\\d+>$" },
+          "real_value": { "type": "string" },
+          "category": {
+            "type": "string",
+            "enum": [
+              "PERSON", "PHONE", "EMAIL", "ADDRESS",
+              "SCHOOL", "COMPANY", "ORGANIZATION",
+              "PROJECT", "DATE", "ID", "ACCOUNT"
+            ]
+          },
+          "level": { "type": "integer", "enum": [1, 2, 3], "description": "보호 수준" }
+        }
+      },
+      "description": "개인정보 매핑 (로컬 전용)"
+    },
+    "question_types": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["직무역량", "협업", "성장", "도전", "갈등", "실패", "지원동기", "자유"]
+      },
+      "description": "이 경험으로 답변 가능한 질문 유형"
+    }
+  }
+}

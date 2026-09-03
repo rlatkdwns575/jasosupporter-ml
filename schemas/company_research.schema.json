@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Company Research",
+  "description": "지원동기 작성을 위한 회사·직무 리서치 + 사용자 연결점.",
+  "type": "object",
+  "required": ["company", "job", "user", "connections"],
+  "properties": {
+    "company": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "description": "회사명 (가명화 시 <COMPANY_n>)" },
+        "current_direction": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "현재 사업 방향"
+        },
+        "recent_actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "summary": { "type": "string" },
+              "source": { "type": "string" },
+              "date": { "type": "string", "format": "date" },
+              "source_type": {
+                "type": "string",
+                "enum": ["official", "press_release", "job_posting", "ir", "news", "other"]
+              }
+            }
+          }
+        },
+        "technologies": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "business_topics": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "job": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "responsibilities": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "required_capabilities": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "user": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "career_goal": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "relevant_experiences": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^EXP_\\d{3,}$" }
+        }
+      }
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["company_fact", "user_value", "experience", "experience_evidence"],
+        "properties": {
+          "company_fact": { "type": "string" },
+          "user_value": { "type": "string" },
+          "experience": { "type": "string" },
+          "experience_evidence": { "type": "string" },
+          "future_goal": { "type": "string" }
+        }
+      },
+      "description": "회사 사실과 사용자 경험의 실제 연결점"
+    }
+  }
+}
