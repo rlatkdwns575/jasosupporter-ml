@@ -1,0 +1,14 @@
+{
+  "persona_id": "PER_024",
+  "target_job": "공공행정",
+  "industry": "교육",
+  "career_stage": "경력 전환",
+  "education_level": "학력 밴드만",
+  "strength_axes": [
+    "성찰",
+    "실무"
+  ],
+  "constraint": "none",
+  "experience_budget": 3,
+  "notes": "실무 경험 중심, 성찰 기반의 전환"
+}

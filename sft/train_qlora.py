@@ -37,8 +37,9 @@ def _load_model(cfg: dict):
 
     model_kwargs: dict = {"trust_remote_code": True}
     use_4bit = False
+    cuda = torch.cuda.is_available()
 
-    if quant_cfg.get("bits") == 4:
+    if quant_cfg.get("bits") == 4 and cuda:
         try:
             from transformers import BitsAndBytesConfig
             import bitsandbytes  # noqa: F401
@@ -54,13 +55,19 @@ def _load_model(cfg: dict):
             use_4bit = True
             print("Using 4-bit QLoRA (bitsandbytes).")
         except ImportError:
-            if not torch.cuda.is_available():
-                print("CUDA GPU 없음 + bitsandbytes 미설치. 학습 불가.")
-                return None, None
             dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
             model_kwargs["torch_dtype"] = dtype
             model_kwargs["device_map"] = "auto"
             print(f"bitsandbytes 없음 — {dtype} LoRA로 학습합니다.")
+    elif cuda:
+        dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+        model_kwargs["torch_dtype"] = dtype
+        model_kwargs["device_map"] = "auto"
+        print(f"CUDA LoRA ({dtype}).")
+    else:
+        # Windows/CPU: 소량 SFT 스모크용. 느림.
+        model_kwargs["torch_dtype"] = torch.float32
+        print("CUDA 없음 — CPU float32 LoRA로 학습합니다 (소량 데이터 전제).")
 
     model = AutoModelForCausalLM.from_pretrained(base_model, **model_kwargs)
 
@@ -84,6 +91,7 @@ def _load_model(cfg: dict):
 def main() -> int:
     parser = argparse.ArgumentParser(description="QLoRA SFT for JasoSupporter")
     parser.add_argument("--config", default=str(DEFAULT_CONFIG), help="YAML config path")
+    parser.add_argument("--max-steps", type=int, default=None, help="Override max training steps")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
@@ -118,19 +126,27 @@ def main() -> int:
 
     dataset = dataset.map(format_row)
 
-    training_args = SFTConfig(
-        output_dir=str(output_dir),
-        num_train_epochs=train_cfg.get("epochs", 3),
-        per_device_train_batch_size=train_cfg.get("batch_size", 1),
-        gradient_accumulation_steps=train_cfg.get("gradient_accumulation", 8),
-        learning_rate=train_cfg.get("learning_rate", 2e-4),
-        logging_steps=train_cfg.get("logging_steps", 5),
-        save_strategy=train_cfg.get("save_strategy", "epoch"),
-        max_seq_length=train_cfg.get("max_seq_length", 2048),
-        bf16=torch.cuda.is_available() and torch.cuda.is_bf16_supported(),
-        fp16=torch.cuda.is_available() and not torch.cuda.is_bf16_supported(),
-        report_to="none",
-    )
+    sft_kwargs = {
+        "output_dir": str(output_dir),
+        "num_train_epochs": train_cfg.get("epochs", 3),
+        "per_device_train_batch_size": train_cfg.get("batch_size", 1),
+        "gradient_accumulation_steps": train_cfg.get("gradient_accumulation", 8),
+        "learning_rate": train_cfg.get("learning_rate", 2e-4),
+        "logging_steps": train_cfg.get("logging_steps", 5),
+        "save_strategy": train_cfg.get("save_strategy", "epoch"),
+        "max_length": train_cfg.get("max_seq_length", 2048),
+        "bf16": torch.cuda.is_available() and torch.cuda.is_bf16_supported(),
+        "fp16": torch.cuda.is_available() and not torch.cuda.is_bf16_supported(),
+        "report_to": "none",
+        "dataset_text_field": "text",
+        "optim": "adamw_torch" if not torch.cuda.is_available() else "adamw_torch_fused",
+        "use_cpu": not torch.cuda.is_available(),
+    }
+    if args.max_steps is not None:
+        sft_kwargs["max_steps"] = args.max_steps
+        sft_kwargs["save_strategy"] = "steps"
+        sft_kwargs["save_steps"] = max(1, args.max_steps)
+    training_args = SFTConfig(**sft_kwargs)
 
     trainer = SFTTrainer(
         model=model,

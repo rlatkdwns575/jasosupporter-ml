@@ -1,0 +1,14 @@
+{
+  "persona_id": "PER_037",
+  "target_job": "재무/회계",
+  "industry": "보험",
+  "career_stage": "신입",
+  "education_level": "학사",
+  "strength_axes": [
+    "분석적 사고",
+    "세무 전문성"
+  ],
+  "constraint": "rich",
+  "experience_budget": 3,
+  "notes": "허구 인물"
+}

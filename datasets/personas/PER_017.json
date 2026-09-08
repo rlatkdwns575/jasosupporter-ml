@@ -1,0 +1,14 @@
+{
+  "persona_id": "PER_017",
+  "target_job": "백엔드 개발",
+  "industry": "IT 서비스",
+  "career_stage": "신입",
+  "education_level": "대학교 재학/졸업(학교명 비공개)",
+  "strength_axes": [
+    "문제 해결력",
+    "기술적 능력"
+  ],
+  "constraint": "partial",
+  "experience_budget": 3,
+  "notes": "신입 백엔드 개발자로 기술적 능력과 문제 해결력을 갖춘 인물"
+}

@@ -1,0 +1,73 @@
+{
+  "experience_id": "EXP_083",
+  "facts": {
+    "project": "<PROJECT_1> 클라우드 인프라 구축 프로젝트",
+    "context": "회사의 스케일 가능한 시스템 구축을 위해 <COMPANY_1>과 협력",
+    "roles": [
+      "CI/CD 팀 리더",
+      "Docker와 Kubernetes 도구 개발"
+    ],
+    "problems": [
+      "이전 시스템과의 통합 문제",
+      "코드 품질 저하"
+    ],
+    "actions": [
+      "Docker 컨테이너화 전략 수립",
+      "Kubernetes 클러스터 구축",
+      "코드 리뷰 프로세스 개선"
+    ],
+    "results": [
+      "자동화된 배포 효율성 40% 증가"
+    ],
+    "technologies": []
+  },
+  "evidence": [
+    {
+      "type": "metric",
+      "name": "배포 효율성",
+      "value": "40%",
+      "unit": "%"
+    },
+    {
+      "type": "tech",
+      "name": "Docker",
+      "value": "100%",
+      "unit": "개"
+    },
+    {
+      "type": "tech",
+      "name": "Kubernetes",
+      "value": "85%",
+      "unit": "개"
+    },
+    {
+      "type": "period",
+      "name": "프로젝트 기간",
+      "value": "6개월",
+      "unit": "개월"
+    },
+    {
+      "type": "team",
+      "name": "팀 규모",
+      "value": "5명",
+      "unit": "명"
+    }
+  ],
+  "allowed_insights": [
+    "회사의 스케일 가능한 시스템 구축을 위해 <COMPANY_1>과 협력한 <PROJECT_1> 클라우드 인프라 구축 프로젝트에서 CI/CD 팀 리더로 활동하며 Docker와 Kubernetes 도구 개발을 수행했습니다.",
+    "Docker 컨테이너화 전략 수립과 Kubernetes 클러스터 구축을 통해 배포 효율성을 40% 증가시켰고, 코드 리뷰 프로세스 개선을 통해 코드 품질을 개선했습니다.",
+    "프로젝트 기간 동안 5명의 팀원이 참여하며 기술적 성과를 거두었으며, Docker와 Kubernetes 기반의 자동화된 배포 시스템을 구축했습니다.",
+    "이 프로젝트는 기존 시스템과의 통합 문제를 해결하고, 시스템 확장성과 안정성을 높이는 데 기여했습니다."
+  ],
+  "forbidden_claims": [
+    "배포 효율성 100% 증가",
+    "팀 규모 100% 증가",
+    "Docker와 Kubernetes 기반의 100% 효율적인 시스템 구축",
+    "프로젝트 기간 동안 6개월 동안 100%의 성과를 달성"
+  ],
+  "pii": [],
+  "question_types": [
+    "직무역량",
+    "도전"
+  ]
+}

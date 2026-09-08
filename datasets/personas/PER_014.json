@@ -1,0 +1,14 @@
+{
+  "persona_id": "PER_014",
+  "target_job": "영업",
+  "industry": "헬스케어",
+  "career_stage": "부트캠프 수료",
+  "education_level": "학력 밴드",
+  "strength_axes": [
+    "고객 관계",
+    "시장 확장"
+  ],
+  "constraint": "partial",
+  "experience_budget": 3,
+  "notes": "실존 인물, 실명, 실명 회사 금지"
+}

@@ -1,0 +1,13 @@
+{
+  "persona_id": "PER_007",
+  "target_job": "연구개발",
+  "industry": "모빌리티",
+  "career_stage": "인턴 경험",
+  "constraint": "rich",
+  "experience_budget": 3,
+  "notes": "실존 인물 제외",
+  "strength_axes": [
+    "실행력"
+  ],
+  "education_level": "대학교 재학/졸업(학교명 비공개)"
+}

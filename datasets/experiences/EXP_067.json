@@ -1,0 +1,61 @@
+{
+  "experience_id": "EXP_067",
+  "facts": {
+    "project": "<PROJECT_1>",
+    "context": "2023년 4월 ~ 2023년 12월, <COMPANY_1>의 외부 프로젝트",
+    "roles": [
+      "API 설계 및 구현",
+      "데이터베이스 설계 및 구현",
+      "Front-end 팀과의 협업"
+    ],
+    "problems": [
+      "스케일링 문제",
+      "외부 시스템 통합 문제"
+    ],
+    "actions": [
+      "Docker로 컨테이너화",
+      "CI/CD 팀과 협업",
+      "API 문서화"
+    ],
+    "results": [
+      "API 처리량 5000 요청/초",
+      "외부 시스템 통합 성공"
+    ],
+    "technologies": []
+  },
+  "evidence": [
+    {
+      "type": "metric",
+      "name": "컨테이너화 성공률",
+      "value": "100%",
+      "unit": "기준"
+    },
+    {
+      "type": "metric",
+      "name": "API 처리량",
+      "value": "5000",
+      "unit": "요청/초"
+    },
+    {
+      "type": "metric",
+      "name": "CI/CD 팀 협업",
+      "value": "3개",
+      "unit": "팀"
+    }
+  ],
+  "allowed_insights": [
+    "API 처리량 5000 요청/초 기록",
+    "컨테이너화 성공률 100% 달성",
+    "CI/CD 팀과의 협업 3개 수행"
+  ],
+  "forbidden_claims": [
+    "API 설계 및 구현은 완벽한 것으로 평가",
+    "외부 시스템 통합 성공률 100%",
+    "CI/CD 팀과의 협업은 5개 수행"
+  ],
+  "pii": [],
+  "question_types": [
+    "직무역량",
+    "도전"
+  ]
+}

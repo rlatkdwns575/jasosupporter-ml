@@ -1,0 +1,15 @@
+{
+  "persona_id": "PER_010",
+  "target_job": "데이터 분석",
+  "industry": "제조",
+  "career_stage": "부트캠프 수료",
+  "education_level": "학력 밴드",
+  "strength_axes": [
+    "데이터 분석 능력",
+    "제조 업무 이해",
+    "기술적 문제 해결 능력"
+  ],
+  "constraint": "rich",
+  "experience_budget": 3,
+  "notes": "실존 인물·실명 학교·실명 회사 금지"
+}

@@ -1,33 +1,127 @@
 # jasosupporter-ml
 
-JasoSupporter ML 학습 파이프라인: QLoRA SFT + PPFT privacy-preserving fine-tuning.
+JasoSupporter??**로컬** ?�습 ?�이?�라?�입?�다.  
+본체 [JASOSUPPORTER](https://github.com/rlatkdwns575/JASOSUPPORTER)?� 분리???�포?�며, ?�출물�? Ollama 모델 **`jaso-coach`** �?본체???�결?�니??
 
-본체 [JASOSUPPORTER](https://github.com/rlatkdwns575/JASOSUPPORTER)와 분리된 별도 레포입니다.
+## ?�로?�트 개요
 
-## 구조
-
-```
-schemas/          JSON Schema (Experience, SFT, Research, PII)
-preprocessing/    데이터 전처리 (fact_extractor, pii_encoder, dataset_builder, split)
-datasets/         학습 데이터 (experiences, sft, research, privacy)
-sft/              QLoRA SFT 학습
-ppft/             PPFT 모듈 (encoder, pooling, noise, projection, train)
-eval/             평가 (fact, structure, evidence, privacy)
-configs/          YAML 학습 설정
-ollama/           Modelfile
+```text
+Persona/Experience Gold (Ollama ?�성)
+  ??Dataset A (experiences) + Dataset B (SFT JSONL)
+  ??QLoRA SFT (Qwen3-1.7B)
+  ??ollama create jaso-coach
+  ??JASOSUPPORTER FastAPI (LLM_PROVIDER=ollama)
 ```
 
-## 설치
+| ?�출 | 경로 |
+|------|------|
+| Experience 카드 | `datasets/experiences/` |
+| SFT Gold | `datasets/sft/train.jsonl` ??|
+| QLoRA adapter | `E:/jasosupporter-ml-outputs/qlora-baseline/` (?�는 `outputs/`) |
+| Merged HF | `E:/jasosupporter-ml-outputs/qlora-merged/` |
+| GGUF (Ollama) | `E:/jasosupporter-ml-outputs/jaso-coach-q8_0.gguf` ??`ollama/Modelfile.merged` |
+
+PPFT(privacy soft-prompt) 코드??`ppft/`???�으?? **?�재 ?�빙 경로??QLoRA ??Ollama** ?�니??
+
+## ?�계 문서
+
+- [경험 ?�리 vs 마스???�소??(docs/EXPERIENCE_VS_MASTER_ESSAY.md)
+- [?�이??구조](docs/DATA_STRUCTURES.md)
+- [Gold ?�이???�이?�라??(docs/GOLD_DATA_PIPELINE.md)
+
+## ?�치
 
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate
-# Linux/Mac: source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-CUDA GPU: [pytorch.org](https://pytorch.org/get-started/locally/)에서 torch 설치 명령을 확인하세요.
+CUDA GPU가 ?�으�?[pytorch.org](https://pytorch.org/get-started/locally/) ?�내?��?torch�?맞추?�요.  
+Windows?�서??`bitsandbytes`가 기본 requirements?�서 ?�외?��?�? GPU가 ?�으�?fp16/bf16 LoRA�??�습?�니??
 
-## 본체 연동
+## 1) Gold ?�성 (?�택, ?�이??추�?)
 
-학습된 LoRA adapter는 Ollama Modelfile을 통해 JASOSUPPORTER backend에 전달합니다.
+```bash
+ollama pull qwen3:1.7b
+python -m goldgen.runner --config configs/goldgen.yaml --continue --n-personas 4
+```
+
+## 2) QLoRA ?�습
+
+```bash
+# GPU 권장. Windows CPU ?�모??
+python -m sft.train_qlora --config configs/qlora_cpu_smoke.yaml --max-steps 50
+# ?�식:
+python -m sft.train_qlora --config configs/qlora_gold100.yaml
+# ??E:/jasosupporter-ml-outputs/qlora-baseline/
+
+python -m sft.merge_lora --adapter E:/jasosupporter-ml-outputs/qlora-baseline --out E:/jasosupporter-ml-outputs/qlora-merged
+
+# HF safetensors??Ollama가 Qwen3�?직접 import �?????GGUF 변????create
+# (llama.cpp convert_hf_to_gguf.py --outtype q8_0)
+#   ollama create jaso-coach -f ollama/Modelfile.merged
+```
+
+## 3) ?�댑??병합 (?�택, Ollama ADAPTER 불�? ??
+
+?�스?��? 충분????(병합�?~3.5GB + Ollama 복사 ?�유):
+
+```bash
+# TEMP�??�유 ?�스?�에 ?�는 것을 권장
+python -m sft.merge_lora --out E:/jasosupporter-ml-outputs/qlora-merged
+# OLLAMA_MODELS ???�유 ?�스?�에 ?�고
+#   ollama create jaso-coach -f ollama/Modelfile.merged
+```
+
+공간??부족하�?`ollama/Modelfile`(베이??+ SYSTEM)?�로 create ???? 병합본�? ?�중??import ?�세??
+
+## 4) Ollama 모델 ?�성
+
+```bash
+ollama pull qwen3:1.7b
+cd ollama
+ollama create jaso-coach -f Modelfile
+ollama run jaso-coach
+```
+
+## 5) 본체 ?�동
+
+`JASOSUPPORTER/backend/.env`:
+
+```env
+LLM_PROVIDER=ollama
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+# CUDA PTX ?�류 ?? OLLAMA_HOST=127.0.0.1:11435 �?serve ??URL??11435�?
+OLLAMA_MODEL=jaso-coach
+OLLAMA_ALLOWED_MODELS=jaso-coach,qwen3:1.7b
+```
+
+?�후 FastAPI·Flutter??Google API ?�이 로컬 코치�??�용?�니??
+
+## 6) 벤치마크
+
+?�품 지??Fact/Structure/게이?? + 보조(PPL/BLEU/ROUGE/BERTScore):
+
+```bash
+python -m eval.benchmark --split test --models qwen3:1.7b,jaso-coach --limit 5 --skip-ppl
+```
+
+?�세???�석·?�션: [docs/EVAL_BENCHMARK.md](docs/EVAL_BENCHMARK.md)
+
+## 구조
+
+```text
+docs/             ?�계 ?�칙, ?�이??구조, Gold ?�이?�라??
+goldgen/          Ollama 10?�계 Gold ?�성
+schemas/          JSON Schema
+preprocessing/    fact_extractor, dataset_builder, split
+datasets/         experiences, sft, ??
+sft/              QLoRA ?�습·?�리?�틱 ?��?
+ppft/             PPFT (?�속)
+eval/             fact/structure/evidence/privacy + benchmark
+configs/          YAML
+ollama/           Modelfile ??jaso-coach
+outputs/          ?�습 ?�출 (gitignore)
+reports/          벤치마크 JSON (gitignore 권장)
+```

@@ -1,0 +1,52 @@
+{
+  "experience_id": "EXP_080",
+  "facts": {
+    "project": "cybersecurity research project",
+    "context": "university environment, collaboration with peers",
+    "roles": [
+      "project leader",
+      "team coordinator"
+    ],
+    "problems": [
+      "technical challenges",
+      "time management"
+    ],
+    "actions": [
+      "research",
+      "implement solutions",
+      "coordinate with team"
+    ],
+    "results": [
+      "successful project completion",
+      "gained skills"
+    ],
+    "technologies": []
+  },
+  "evidence": [
+    {
+      "type": "period",
+      "name": "project duration",
+      "value": 3,
+      "unit": "months"
+    },
+    {
+      "type": "team",
+      "name": "team size",
+      "value": 5,
+      "unit": "members"
+    }
+  ],
+  "allowed_insights": [
+    "대학에서 정보 보안 연구 프로젝트를 주도하여 팀원 5명과 협력하며 기술적 도전과 시간 관리 문제를 해결했습니다.",
+    "기술적 문제 해결을 위해 연구와 솔루션 구현, 팀 협업을 통해 성공적인 프로젝트 완료 및 기술 역량을 확보했습니다."
+  ],
+  "forbidden_claims": [
+    "기술적 문제 해결을 위해 연구와 솔루션 구현, 팀 협업을 통해 성공적인 프로젝트 완료 및 기술 역량을 확보했습니다.",
+    "프로젝트 기간 동안 팀원 수가 5명이었으며, 협업을 통해 기술적 도전과 시간 관리 문제를 해결했습니다.",
+    "프로젝트 기간 동안 기술적 도전과 시간 관리 문제를 해결하며, 팀원 수가 5명이었으며, 협업을 통해 기술적 도전과 시간 관리 문제를 해결했습니다."
+  ],
+  "pii": [],
+  "question_types": [
+    "성장"
+  ]
+}

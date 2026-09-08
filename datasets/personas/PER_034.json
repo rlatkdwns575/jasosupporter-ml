@@ -1,0 +1,15 @@
+{
+  "persona_id": "PER_034",
+  "target_job": "디지털 마케팅",
+  "industry": "통신",
+  "career_stage": "부트캠프 수료",
+  "education_level": "구체 학교명 없이 학력 밴드만",
+  "strength_axes": [
+    "고급 디지털 마케팅 전략 구축",
+    "데이터 기반 마케팅 팀 리더",
+    "국내 대학 3년간 학업 성적 4.0 이상 유지"
+  ],
+  "constraint": "rich",
+  "experience_budget": 3,
+  "notes": "디지털 마케팅 전문가로 3년간 3억 원 이상 수익 창출"
+}

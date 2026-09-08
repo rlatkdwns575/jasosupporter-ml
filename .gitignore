@@ -9,6 +9,7 @@ build/
 
 # Model outputs
 outputs/
+ollama/qlora-adapter/
 *.bin
 *.safetensors
 *.gguf
@@ -29,3 +30,6 @@ Thumbs.db
 *.log
 wandb/
 runs/
+datasets/pipeline_logs/
+datasets/sft/gold_drafts/
+reports/

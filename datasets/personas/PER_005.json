@@ -1,0 +1,15 @@
+{
+  "persona_id": "PER_005",
+  "target_job": "서비스 기획",
+  "industry": "공공",
+  "career_stage": "신입",
+  "education_level": "학력 밴드",
+  "strength_axes": [
+    "기획 및 협상 능력",
+    "공공 프로젝트 이해",
+    "팀워크 및 커뮤니케이션"
+  ],
+  "constraint": "partial",
+  "experience_budget": 3,
+  "notes": "신입 서비스 기획자로서 공공 프로젝트 기획 및 협상 경험"
+}

@@ -1,0 +1,14 @@
+{
+  "persona_id": "PER_025",
+  "target_job": "백엔드 개발",
+  "industry": "IT 서비스",
+  "career_stage": "신입",
+  "education_level": "학력 밴드",
+  "strength_axes": [
+    "기술력",
+    "문제 해결 능력"
+  ],
+  "constraint": "rich",
+  "experience_budget": 3,
+  "notes": "기술적 호기심과 학습 eagerness을 바탕으로 IT 서비스 분야에서 신입 개발자로 활동 중"
+}

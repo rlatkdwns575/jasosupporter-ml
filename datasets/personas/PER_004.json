@@ -1,0 +1,15 @@
+{
+  "persona_id": "PER_004",
+  "target_job": "생산관리",
+  "industry": "금융",
+  "career_stage": "경력 전환",
+  "education_level": "학력 밴드",
+  "strength_axes": [
+    "생산관리 전문성",
+    "금융 분야 실무 경험",
+    "경력 전환 역량"
+  ],
+  "constraint": "rich",
+  "experience_budget": 3,
+  "notes": "경력 전환 중인 실무자"
+}

@@ -1,0 +1,15 @@
+{
+  "persona_id": "PER_045",
+  "target_job": "QA/테스트",
+  "industry": "바이오",
+  "career_stage": "신입",
+  "education_level": "학력 밴드",
+  "strength_axes": [
+    "테스트 기술",
+    "분석 능력",
+    "협업 능력"
+  ],
+  "constraint": "none",
+  "experience_budget": 3,
+  "notes": "실존 인물·실명 학교·실명 회사 금지"
+}

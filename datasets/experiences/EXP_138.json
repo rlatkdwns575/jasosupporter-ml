@@ -1,0 +1,66 @@
+{
+  "experience_id": "EXP_138",
+  "facts": {
+    "project": "AI/ML 연구실 프로젝트",
+    "context": "대학교 AI 연구실 및 수업 프로젝트",
+    "roles": [
+      "팀 리더",
+      "데이터 과정 설계자"
+    ],
+    "problems": [
+      "데이터 부족으로 모델 성능 저하"
+    ],
+    "actions": [
+      "데이터 증강 적용",
+      "모델 트레이닝 및 최적화",
+      "후처리 기술 개발"
+    ],
+    "results": [
+      "이미지 분류 모델 90% 정확도 달성"
+    ],
+    "technologies": []
+  },
+  "evidence": [
+    {
+      "type": "period",
+      "name": "프로젝트 기간",
+      "value": "3개월",
+      "unit": "월"
+    },
+    {
+      "type": "team",
+      "name": "그룹 규모",
+      "value": "3명",
+      "unit": "인"
+    },
+    {
+      "type": "tech",
+      "name": "사용 기술",
+      "value": "Python, TensorFlow, PyTorch",
+      "unit": "언어"
+    },
+    {
+      "type": "metric",
+      "name": "모델 정확도",
+      "value": "90%",
+      "unit": "정확도"
+    }
+  ],
+  "allowed_insights": [
+    "팀 리더로 프로젝트 진행, 데이터 부족 문제 해결",
+    "Python, TensorFlow, PyTorch 기술 활용, 90% 정확도 달성",
+    "데이터 증강, 모델 트레이닝, 후처리 기술 개발 수행",
+    "3명의 그룹 규모, 3개월 기간 수행"
+  ],
+  "forbidden_claims": [
+    "100% 정확도 달성",
+    "모든 문제 해결",
+    "모든 기술 사용",
+    "완벽한 성과"
+  ],
+  "pii": [],
+  "question_types": [
+    "협업",
+    "도전"
+  ]
+}

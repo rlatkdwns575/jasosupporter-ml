@@ -1,0 +1,58 @@
+{
+  "experience_id": "EXP_082",
+  "facts": {
+    "project": "소프트웨어 개발 연구실 프로젝트",
+    "context": "교내 연구실에서 실시간 웹 애플리케이션 개발 및 운영",
+    "roles": [
+      "프로젝트 리더",
+      "버전 관리자",
+      "디버깅 팀 리더"
+    ],
+    "problems": [
+      "신규 도구 도입 시 기술적 장벽",
+      "스케줄 조정 및 팀 협업의 복잡성"
+    ],
+    "actions": [
+      "도커와 Kubernetes를 활용한 CI/CD 툴 개발",
+      "스프링 부트 프레임워크로 데모 애플리케이션 구축",
+      "Jira와 GitHub를 통한 팀 협업 프로세스 개선"
+    ],
+    "results": [
+      "프로젝트 완료 후 10개 이상의 클라이언트 애플리케이션 운영"
+    ],
+    "technologies": []
+  },
+  "evidence": [
+    {
+      "type": "period",
+      "name": "2023년 9월 ~ 2024년 3월",
+      "value": 5,
+      "unit": "개월"
+    },
+    {
+      "type": "team",
+      "name": "5명",
+      "value": 5,
+      "unit": "명"
+    },
+    {
+      "type": "tech",
+      "name": "Docker, Kubernetes, CI/CD 툴",
+      "value": 3,
+      "unit": "개"
+    }
+  ],
+  "allowed_insights": [
+    "Docker와 Kubernetes를 활용한 CI/CD 툴 개발을 통해 자동화된 팀 협업을 구축",
+    "프로젝트 리더 및 버전 관리자 역할을 수행하며 기술적 장벽 극복을 이끌어냄",
+    "Jira와 GitHub를 통한 팀 협업 프로세스 개선으로 프로젝트 완료 후 10개 이상의 클라이언트 애플리케이션 운영"
+  ],
+  "forbidden_claims": [
+    "프로젝트 리더와 버전 관리자 역할을 동시에 수행하는 것은 과장",
+    "CI/CD 툴 개발은 기술적 장벽을 극복하는 데 기여"
+  ],
+  "pii": [],
+  "question_types": [
+    "협업"
+  ]
+}

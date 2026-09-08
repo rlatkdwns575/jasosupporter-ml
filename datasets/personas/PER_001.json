@@ -1,0 +1,15 @@
+{
+  "persona_id": "PER_001",
+  "target_job": "백엔드 개발",
+  "industry": "IT 서비스",
+  "career_stage": "신입",
+  "education_level": "초급",
+  "strength_axes": [
+    "문제 해결 능력",
+    "팀워크",
+    "학습 능력"
+  ],
+  "constraint": "rich",
+  "experience_budget": 3,
+  "notes": "예산은 적지만 경험은 풍부"
+}

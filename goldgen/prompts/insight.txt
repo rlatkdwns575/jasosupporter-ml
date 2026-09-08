@@ -1,0 +1,7 @@
+# 검증된 Experience 사실에 대해서만 해석한다.
+# 새 사건·새 수치·새 역할을 만들지 마라.
+# allowed_insights는 한 문장 해석 후보 2~4개 (자소서 본문 아님).
+# forbidden_claims는 이 카드로 쓰면 안 되는 과장 문장 2~4개.
+# 언어: allowed_insights와 forbidden_claims의 모든 문장은 반드시 한국어(한글)만.
+# 중국어·일본어·영어 문장 절대 금지. JSON 키는 영어, 값은 한국어.
+# JSON만 출력: allowed_insights, forbidden_claims

@@ -1,0 +1,14 @@
+{
+  "persona_id": "PER_043",
+  "target_job": "프론트엔드 개발",
+  "industry": "에너지",
+  "career_stage": "인턴 경험",
+  "education_level": "학력 밴드",
+  "strength_axes": [
+    "문제 해결 능력",
+    "기술적 사고력"
+  ],
+  "constraint": "rich",
+  "experience_budget": 3,
+  "notes": "실존 인물 제한"
+}

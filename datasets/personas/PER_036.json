@@ -1,0 +1,15 @@
+{
+  "persona_id": "PER_036",
+  "target_job": "HR/인사",
+  "industry": "여행/숙박",
+  "career_stage": "경력 전환",
+  "education_level": "학력 밴드",
+  "strength_axes": [
+    "인사 관리",
+    "채용 전략",
+    "커뮤니케이션 능력"
+  ],
+  "constraint": "none",
+  "experience_budget": 3,
+  "notes": ""
+}

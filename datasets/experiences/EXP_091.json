@@ -1,0 +1,70 @@
+{
+  "experience_id": "EXP_091",
+  "facts": {
+    "project": "Global Digital Marketing Campaign",
+    "context": "Multinational company with diverse target markets",
+    "roles": [
+      "Digital Marketing Specialist",
+      "Content Strategist"
+    ],
+    "problems": [
+      "Cultural adaptation challenges",
+      "Regional market competition"
+    ],
+    "actions": [
+      "Developed localized content strategies",
+      "Optimized social media engagement"
+    ],
+    "results": [
+      "20% increase in engagement",
+      "15% rise in website traffic",
+      "30% reduction in bounce rate"
+    ],
+    "technologies": []
+  },
+  "evidence": [
+    {
+      "type": "metric",
+      "name": "Engagement Rate",
+      "value": 20,
+      "unit": "%"
+    },
+    {
+      "type": "metric",
+      "name": "Website Traffic",
+      "value": 15,
+      "unit": "%"
+    },
+    {
+      "type": "metric",
+      "name": "Bounce Rate",
+      "value": 30,
+      "unit": "%"
+    },
+    {
+      "type": "period",
+      "name": "Duration",
+      "value": "6 months"
+    },
+    {
+      "type": "team",
+      "name": "15-member cross-functional team",
+      "value": "15"
+    }
+  ],
+  "allowed_insights": [
+    "글로벌 디지털 마케팅 캠페인에서 지역별 컨텐츠 전략 개발을 통해 20%의 이동성 높이와 15%의 웹사이트 트래픽 증가, 30%의 브ounce 빈도 감소 등을 기록",
+    "15명의 다학제 팀과 협업하여 문화적 적응 문제를 해결하고, 지역 경쟁 심화를 대응하는 마케팅 전략을 구축",
+    "6개월간의 캠페인 기간 동안 최종적인 마케팅 성과는 지역별 맞춤형 컨텐츠 전략의 효과성과 소셜 미디어 활성화의 결합 결과로 나타났다"
+  ],
+  "forbidden_claims": [
+    "전반적인 마케팅 성과는 30%의 브ounce 빈도 감소를 기록했으나, 특정 지역의 성과는 언급하지 않았다",
+    "15명의 팀은 전반적인 성과에 기여했으나, 구체적인 구성원의 역할은 제시되지 않았다",
+    "데이터는 6개월 동안의 캠페인 결과를 반영하지만, 기간 내의 특정 월의 성과는 언급되지 않았다"
+  ],
+  "pii": [],
+  "question_types": [
+    "직무역량",
+    "성장"
+  ]
+}

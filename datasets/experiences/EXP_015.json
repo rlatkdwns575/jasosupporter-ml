@@ -1,0 +1,55 @@
+{
+  "experience_id": "EXP_015",
+  "facts": {
+    "project": "Mobile App Development",
+    "context": "Company's initiative to improve user experience through a cross-functional team",
+    "roles": [
+      "Lead Designer",
+      "User Experience Researcher"
+    ],
+    "problems": [
+      "Limited project scope",
+      "Time constraints for research"
+    ],
+    "actions": [
+      "Conducted user interviews",
+      "Designed wireframes",
+      "Collaborated with developers"
+    ],
+    "results": [
+      "Improved user onboarding process",
+      "Received positive feedback from stakeholders"
+    ],
+    "technologies": []
+  },
+  "evidence": [
+    {
+      "type": "tech",
+      "name": "React",
+      "value": "5",
+      "unit": "years"
+    },
+    {
+      "type": "team",
+      "name": "5-member team",
+      "value": "5",
+      "unit": "people"
+    }
+  ],
+  "allowed_insights": [
+    "Cross-functional team collaboration in mobile app development improved user experience through structured research and design processes",
+    "Lead Designer role involved conducting user interviews and designing wireframes to address limited project scope and time constraints",
+    "5-member team structure facilitated effective collaboration between designers, developers, and stakeholders",
+    "Project results included enhanced user onboarding and positive feedback from stakeholders, demonstrating successful problem-solving"
+  ],
+  "forbidden_claims": [
+    "Excessive technical details not specified",
+    "Unrealistic claims about project impact",
+    "Mention of technologies when no specific details are provided",
+    "Overstated results without concrete evidence"
+  ],
+  "pii": [],
+  "question_types": [
+    "도전"
+  ]
+}

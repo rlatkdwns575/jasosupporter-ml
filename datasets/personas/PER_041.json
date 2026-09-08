@@ -1,0 +1,15 @@
+{
+  "persona_id": "PER_041",
+  "target_job": "법무/컴플라이언스",
+  "industry": "미디어/콘텐츠",
+  "career_stage": "신입",
+  "education_level": "초급",
+  "strength_axes": [
+    "법무 전문가",
+    "데이터 분석",
+    "규제 이해"
+  ],
+  "constraint": "partial",
+  "experience_budget": 3,
+  "notes": "신입 법무 전문가, 미디어 콘텐츠 분야에서 규제 이해 및 법무 점검 능력 개발 필요"
+}

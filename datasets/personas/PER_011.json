@@ -1,0 +1,15 @@
+{
+  "persona_id": "PER_011",
+  "target_job": "UX 디자인",
+  "industry": "유통",
+  "career_stage": "인턴 경험",
+  "education_level": "학사",
+  "strength_axes": [
+    "디자인 능력",
+    "협업 능력",
+    "비지니스 이해"
+  ],
+  "constraint": "partial",
+  "experience_budget": 3,
+  "notes": "인턴 경험 중급"
+}

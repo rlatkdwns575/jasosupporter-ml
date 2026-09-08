@@ -1,0 +1,61 @@
+{
+  "experience_id": "EXP_141",
+  "facts": {
+    "project": "<PROJECT_1> 디지털 마케팅 캠페인",
+    "context": "소규모 지역 기업 대상 마케팅 전략 수립",
+    "roles": [
+      "디지털 마케팅 캠페인 리드, 팀 5명 협업"
+    ],
+    "problems": [
+      "최초의 캠페인에서 기대치 달성 여부, 기술적 제약"
+    ],
+    "actions": [
+      "내용 최적화, 소셜 미디어 통로 확장"
+    ],
+    "results": [
+      "전략 실행 후 20% 증가된 방문자 수 기록"
+    ],
+    "technologies": []
+  },
+  "evidence": [
+    {
+      "type": "period",
+      "name": "기간",
+      "value": "3개월",
+      "unit": "개"
+    },
+    {
+      "type": "team",
+      "name": "팀 규모",
+      "value": "5명",
+      "unit": "인"
+    },
+    {
+      "type": "tech",
+      "name": "사용 기술",
+      "value": "Google Analytics, Facebook Ads",
+      "unit": "개"
+    },
+    {
+      "type": "outcome",
+      "name": "결과",
+      "value": "20% 증가된 방문자 수",
+      "unit": "명"
+    }
+  ],
+  "allowed_insights": [
+    "소규모 지역 기업 대상 디지털 마케팅 캠페인을 리드하며 5명의 팀이 협업해 기대치 달성에 대한 성과를 기록",
+    "Google Analytics와 Facebook Ads를 활용한 전략 실행으로 20% 증가된 방문자 수를 얻은 실적을 기록",
+    "소셜 미디어 통로 확장과 내용 최적화 등의 전략적 조치가 캠페인 성공에 기여"
+  ],
+  "forbidden_claims": [
+    "최초의 캠페인에서 100%의 기대치 달성이 이루어진 것",
+    "모든 기술적 제약이 완전히 해결된 것",
+    "5명의 팀 규모를 기준으로 전략 실행이 완료된 것",
+    "20%의 방문자 수 증가를 1개월 만에 달성한 것"
+  ],
+  "pii": [],
+  "question_types": [
+    "직무역량"
+  ]
+}

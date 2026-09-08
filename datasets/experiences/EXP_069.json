@@ -1,0 +1,57 @@
+{
+  "experience_id": "EXP_069",
+  "facts": {
+    "project": "Customer Behavior Analysis Project",
+    "context": "Analyzing customer data to improve product features",
+    "roles": [
+      "Data Analyst Intern"
+    ],
+    "problems": [
+      "Data inconsistency",
+      "Lack of domain knowledge"
+    ],
+    "actions": [
+      "Data cleaning",
+      "Exploratory analysis",
+      "Collaborating with product teams"
+    ],
+    "results": [
+      "20% increase in user engagement"
+    ],
+    "technologies": []
+  },
+  "evidence": [
+    {
+      "type": "metric",
+      "name": "User Engagement",
+      "value": "20%",
+      "unit": "%"
+    },
+    {
+      "type": "period",
+      "name": "Duration",
+      "value": "6 months",
+      "unit": "months"
+    },
+    {
+      "type": "team",
+      "name": "Team Size",
+      "value": "5",
+      "unit": "people"
+    }
+  ],
+  "allowed_insights": [
+    "데이터 분석 프로젝트에서 고객 행동 데이터를 분석하여 제품 기능 개선에 활용",
+    "데이터 불일치 및 분야 지식 부족 문제 해결을 위해 데이터 정리, 전 exploratory 분석 및 제품 팀과 협업 수행",
+    "6개월간 진행되었으며 20% 증가된 사용자 참여도를 달성한 성과"
+  ],
+  "forbidden_claims": [
+    "20%의 사용자 참여도 증가가 프로젝트만으로 설명될 수 있다",
+    "팀 규모는 5명이었지만 과장된 주장으로 간주됨",
+    "사용된 기술이 존재하지 않음에도 불구하고 '기술 사용'이라는 과장 문장"
+  ],
+  "pii": [],
+  "question_types": [
+    "직무역량"
+  ]
+}

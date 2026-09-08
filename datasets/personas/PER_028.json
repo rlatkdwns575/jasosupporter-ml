@@ -1,0 +1,15 @@
+{
+  "persona_id": "PER_028",
+  "target_job": "모바일 앱 개발",
+  "industry": "게임",
+  "career_stage": "경력 전환",
+  "education_level": "학력 밴드",
+  "strength_axes": [
+    "기술적 능력",
+    "창의성",
+    "프로젝트 리더십"
+  ],
+  "constraint": "rich",
+  "experience_budget": 3,
+  "notes": "실존 인물 제한"
+}

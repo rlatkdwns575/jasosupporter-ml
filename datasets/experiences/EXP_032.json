@@ -1,0 +1,73 @@
+{
+  "experience_id": "EXP_032",
+  "facts": {
+    "project": "<PROJECT_1> AI-driven customer service platform",
+    "context": "Tech startup focused on enhancing user experience",
+    "roles": [
+      "Lead developer",
+      "UI/UX designer"
+    ],
+    "problems": [
+      "Lack of user data",
+      "Integration challenges"
+    ],
+    "actions": [
+      "Designed data pipelines",
+      "Optimized UI"
+    ],
+    "results": [
+      "Improved user satisfaction by 30%",
+      "Increased engagement"
+    ],
+    "technologies": []
+  },
+  "evidence": [
+    {
+      "type": "metric",
+      "name": "User satisfaction",
+      "value": "30%",
+      "unit": "%"
+    },
+    {
+      "type": "award",
+      "name": "Best Innovation Award 2023",
+      "value": "2023",
+      "unit": "year"
+    },
+    {
+      "type": "tech",
+      "name": "Python",
+      "value": "3",
+      "unit": "language"
+    },
+    {
+      "type": "period",
+      "name": "Duration",
+      "value": "6",
+      "unit": "months"
+    },
+    {
+      "type": "team",
+      "name": "Team size",
+      "value": "5",
+      "unit": "members"
+    }
+  ],
+  "allowed_insights": [
+    "AI-driven customer service platform improved user satisfaction by 30% through data pipeline design and UI optimization",
+    "Lead developer and UI/UX designer roles contributed to project success with 6-month implementation and 5-member team",
+    "Python technology stack was utilized alongside data integration and user experience enhancements",
+    "Project achieved Best Innovation Award 2023, highlighting technical and design excellence"
+  ],
+  "forbidden_claims": [
+    "Award is a major achievement and the primary success factor",
+    "Technologies are the main drivers of results",
+    "Team size is the main factor in project success",
+    "Results are solely due to AI-driven innovations"
+  ],
+  "pii": [],
+  "question_types": [
+    "직무역량",
+    "성장"
+  ]
+}

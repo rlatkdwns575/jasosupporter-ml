@@ -1,0 +1,76 @@
+{
+  "experience_id": "EXP_140",
+  "facts": {
+    "project": "디지털 마케팅 캠페인",
+    "context": "교내 동아리 및 연구실 프로젝트",
+    "roles": [
+      "프로젝트 리더",
+      "데이터 분석 책임자"
+    ],
+    "problems": [
+      "시간 제약",
+      "정확한 시장 조사 부족"
+    ],
+    "actions": [
+      "시장 조사 실시",
+      "콘텐츠 제작 및 배포",
+      "Google Analytics 활용"
+    ],
+    "results": [
+      "참여자 수 120명, 캠페인 참여율 30% 증가"
+    ],
+    "technologies": []
+  },
+  "evidence": [
+    {
+      "type": "metric",
+      "name": "참여자 수",
+      "value": 120,
+      "unit": "명"
+    },
+    {
+      "type": "metric",
+      "name": "참여율",
+      "value": 30,
+      "unit": "%"
+    },
+    {
+      "type": "award",
+      "name": "교내 최우수 캠페인 수상",
+      "value": "2023년 4월",
+      "unit": "년"
+    },
+    {
+      "type": "tech",
+      "name": "Google Analytics",
+      "value": "v13",
+      "unit": "버전"
+    },
+    {
+      "type": "period",
+      "name": "2023년 1월 ~ 2023년 4월"
+    },
+    {
+      "type": "team",
+      "name": "5명",
+      "value": "인원",
+      "unit": "인"
+    }
+  ],
+  "allowed_insights": [
+    "교내 최우수 캠페인 수상으로 시장 조사 및 콘텐츠 제작의 성공적인 실행",
+    "Google Analytics v13을 활용한 실시간 데이터 분석으로 참여율 30% 증가의 핵심 기술 적용",
+    "5명의 팀 구성으로 프로젝트 리더 및 데이터 분석 책임자 역할을 효율적으로 수행",
+    "참여자 수 120명의 결과를 통해 시간 제약과 시장 조사 부족의 문제를 해결한 실무 경험"
+  ],
+  "forbidden_claims": [
+    "전체 프로젝트의 성공은 팀원 수와 기술 사용에 의존한다",
+    "시장 조사 부족은 캠페인의 성과에 직접적인 영향을 미친다",
+    "Google Analytics v13의 사용은 프로젝트의 최종 성과를 결정했다",
+    "120명의 참여자 수는 캠페인의 전반적인 성공을 보여준다"
+  ],
+  "pii": [],
+  "question_types": [
+    "도전"
+  ]
+}

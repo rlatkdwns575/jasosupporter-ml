@@ -1,0 +1,72 @@
+{
+  "experience_id": "EXP_073",
+  "facts": {
+    "project": "Fitness App",
+    "context": "Mobile app for fitness tracking and community engagement",
+    "roles": [
+      "Lead Developer",
+      "Product Manager"
+    ],
+    "problems": [
+      "Time constraints",
+      "Technical challenges in cross-platform development"
+    ],
+    "actions": [
+      "Designing UI/UX",
+      "Integrating health data APIs",
+      "Collaborating with designers"
+    ],
+    "results": [
+      "Successful launch with 100+ features, 50k+ downloads, positive user feedback"
+    ],
+    "technologies": []
+  },
+  "evidence": [
+    {
+      "type": "metric",
+      "name": "Features",
+      "value": "100+",
+      "unit": "items"
+    },
+    {
+      "type": "award",
+      "name": "Best Innovation Award",
+      "value": "2023",
+      "unit": "year"
+    },
+    {
+      "type": "tech",
+      "name": "React Native",
+      "value": "100%",
+      "unit": "percentage"
+    },
+    {
+      "type": "period",
+      "name": "Duration",
+      "value": "6 months",
+      "unit": "month"
+    },
+    {
+      "type": "team",
+      "name": "Team Size",
+      "value": "10",
+      "unit": "members"
+    }
+  ],
+  "allowed_insights": [
+    "주요 역할을 맡았으며, 팀 규모는 10명으로 운영되었습니다.",
+    "기술적으로는 React Native를 100% 활용하여 개발되었으며, 6개월간의 기간 동안 프로젝트를 완료했습니다.",
+    "100개 이상의 기능을 포함한 성공적인 발매와 50,000개 이상의 다운로드를 기록했습니다."
+  ],
+  "forbidden_claims": [
+    "이 프로젝트는 수상작으로 선정되지 않았습니다.",
+    "기술적 문제는 특정 프레임워크를 사용하지 않았습니다.",
+    "6개월간의 기간 동안 프로젝트를 완료했습니다.",
+    "팀 규모는 10명이었지만, 구체적인 정보는 제공되지 않았습니다."
+  ],
+  "pii": [],
+  "question_types": [
+    "직무역량",
+    "도전"
+  ]
+}

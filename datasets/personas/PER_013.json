@@ -1,0 +1,14 @@
+{
+  "persona_id": "PER_013",
+  "target_job": "서비스 기획",
+  "industry": "공공",
+  "career_stage": "신입",
+  "constraint": "rich",
+  "experience_budget": 3,
+  "strength_axes": [
+    "디지털 전략",
+    "데이터 분석"
+  ],
+  "notes": "신입 기획자로서 실무 경험과 기획 역량을 결합한 인재",
+  "education_level": "대학교 재학/졸업(학교명 비공개)"
+}

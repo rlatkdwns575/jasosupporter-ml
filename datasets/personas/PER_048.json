@@ -1,0 +1,14 @@
+{
+  "persona_id": "PER_048",
+  "target_job": "데이터 엔지니어링",
+  "industry": "여행/숙박",
+  "career_stage": "경력 전환",
+  "education_level": "석사학위",
+  "strength_axes": [
+    "기술적 능력",
+    "데이터 분석 능력",
+    "프로젝트 관리 능력"
+  ],
+  "constraint": "none",
+  "experience_budget": 3
+}

@@ -1,0 +1,14 @@
+{
+  "persona_id": "PER_044",
+  "target_job": "모바일 앱 개발",
+  "industry": "건설",
+  "career_stage": "경력 전환",
+  "education_level": "학력 밴드",
+  "strength_axes": [
+    "기술력",
+    "창의력"
+  ],
+  "constraint": "partial",
+  "experience_budget": 3,
+  "notes": "경력 전환 중"
+}

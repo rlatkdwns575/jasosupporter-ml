@@ -1,0 +1,24 @@
+# Gold dataset generation via local Ollama
+# Usage: python -m goldgen.runner --config configs/goldgen.yaml
+
+ollama_base_url: http://127.0.0.1:11435
+generator_model: qwen3:1.7b
+critic_model: qwen3:1.7b  # prefer a larger model when VRAM allows, e.g. qwen3:4b
+# 11435: CUDA PTX 이슈 시 CPU/Vulkan Ollama. 기본 11434가 되면 되돌리세요.
+timeout_sec: 300
+json_retries: 2
+max_rewrites: 2
+
+n_personas: 8
+experiences_per_persona: 3
+questions_per_experience: 2
+enable_q6: false
+pii_level: 2
+quality_accept: 85
+quality_holdout: 70
+
+output:
+  personas: datasets/personas
+  experiences: datasets/experiences
+  sft: datasets/sft
+  logs: datasets/pipeline_logs

@@ -16,6 +16,9 @@ spacy>=3.7
 # Evaluation
 numpy>=1.26
 pandas>=2.1
+rouge-score>=0.1
+sacrebleu>=2.4
+bert-score>=0.3.13
 
 # Config
 pyyaml>=6.0

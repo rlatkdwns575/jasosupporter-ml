@@ -1,0 +1,11 @@
+# 배경 카드만 JSON으로 출력한다. 경험 STAR, 자소서 문장, 두괄식 요약을 쓰지 마라.
+# 실존 인물·실명 학교·실명 회사 금지. 필요하면 <SCHOOL_1>, <COMPANY_1> 형태.
+# 언어: 모든 문자열 값은 반드시 한국어(한글). 중국어·일본어·영어 문장 금지. 기술명(Python 등)만 예외.
+# 반드시 JSON 객체만 출력.
+
+다음 키만 사용:
+persona_id, target_job, industry, career_stage, education_level, strength_axes, constraint, experience_budget, notes
+strength_axes는 문자열 배열 2~3개.
+constraint는 rich | partial | none 중 사용자 메시지에 주어진 값을 그대로 쓴다.
+target_job, industry, career_stage, experience_budget도 주어진 슬롯 값을 그대로 쓴다.
+notes는 한 줄 제약(허구 인물)만.
