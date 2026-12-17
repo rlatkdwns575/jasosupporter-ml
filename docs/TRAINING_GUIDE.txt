@@ -570,3 +570,22 @@ ollama create 가 모델을 못 찾음
     Jaso-Coach 가중치는 /api/chat 과 coach/contract.py 의 build_system(mode, style) 로 학습되어 있다.
     앱 쪽 복사본은 JASOSUPPORTER/backend/app/services/coach_contract.py 다.
     두 파일의 build_system 결과가 같아야 한다.
+
+10. 학습 전과 후를 비교할 때
+----------------------------
+
+학습 명령과 별도이다. 절차는 docs/EVAL_BEFORE_AFTER.md 에 있다.
+
+테스트 문항을 먼저 고정한다. 이 파일의 경험은 평가기 적합에 넣지 않는다.
+
+    mkdir -p evalopt/frozen
+    cp datasets/coach/test.jsonl evalopt/frozen/test.jsonl
+
+Windows PowerShell
+
+    New-Item -ItemType Directory -Force evalopt\frozen
+    Copy-Item datasets\coach\test.jsonl evalopt\frozen\test.jsonl
+
+그 다음 5장 또는 6장으로 학습한다.
+학습 전 답은 LoRA 없는 Qwen/Qwen3-4B, 학습 후 답은 같은 시스템 문장과 같은 사용자 요청을 받은 jaso- 태그다.
+사람 비교와 EvalOpt는 가중치를 바꾸지 않는다. 사실성 위반은 선호 점수와 따로 센다.

@@ -37,3 +37,4 @@ datasets/coach/manifest.json
 datasets/coach/incoming/*.jsonl
 ollama/generated/
 reports/
+evalopt/frozen/

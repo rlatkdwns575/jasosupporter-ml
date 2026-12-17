@@ -162,6 +162,12 @@ ollama create jaso-insight -f ollama/generated/Modelfile.jaso-insight
 ollama create jaso-scan -f ollama/generated/Modelfile.jaso-scan
 ```
 
+## 학습 전과 후 평가
+
+학습을 시작하기 전에 `datasets/coach/test.jsonl`을 최종 비교 세트로 복사해 둔다. 그 문항은 학습과 평가기 적합에 넣지 않는다. 학습 전은 LoRA 없는 `Qwen/Qwen3-4B`, 학습 후는 같은 요청을 받은 Jaso-Coach 태그다.
+
+사람 A/B 선호, 사실성 위반율, 그리고 [EvalOpt](https://github.com/microsoft/EvalOpt)로 평가 규칙만 고치는 절차는 [학습 전후 답변 평가](docs/EVAL_BEFORE_AFTER.md)에 있다. 시드 평가기는 `evalopt/jaso_seed.json`이다. EvalOpt는 코치 가중치를 바꾸지 않는다.
+
 ## 디렉터리
 
 ```text
@@ -173,6 +179,7 @@ datasets/
   coach/          생성된 JSONL. Git에는 incoming/.gitkeep 만 있다
 runpod/           start.sh, Dockerfile
 schemas/          경험 카드와 코치 샘플 스키마
-docs/             학습 가이드와 방향 문서
+docs/             학습 가이드, 방향, 학습 전후 평가
+evalopt/          사람 선호로 고칠 시드 평가기. frozen 결과는 Git에 없다
 outputs/          어댑터와 병합 결과. Git에 올리지 않는다
 ```
