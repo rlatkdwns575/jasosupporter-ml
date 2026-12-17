@@ -2,8 +2,13 @@
 
 [JasoSupporter](https://github.com/rlatkdwns575/JASOSUPPORTER)의 챗봇 가중치 **Jaso-Coach**를 학습하는 저장소입니다.
 
-순서대로 따라 하는 명령은 [학습 가이드](docs/TRAINING_GUIDE.txt)에 있습니다.  
-학습이 맞추는 행동과 손실은 [Jaso-Coach 학습 방향](docs/JASO_COACH.md)에 있습니다.
+경험 카드에 있는 사실만으로 코치 대화를 만들고, `Qwen/Qwen3-4B`를 QLoRA로 학습합니다. 손실은 assistant가 말한 토큰만 계산합니다. 스타일 네 개(`balance`, `evidence`, `insight`, `scan`)는 시스템 프롬프트의 작성 관점이고, 가중치는 하나를 공유합니다. 학습이 끝나면 그 GGUF를 Ollama 태그 네 개로 등록합니다.
+
+```text
+jaso-balance    jaso-evidence    jaso-insight    jaso-scan
+```
+
+서빙은 이 PC의 Ollama입니다. RunPod는 학습만 합니다.
 
 ```text
 datasets/experiences  →  coach/from_experiences  →  datasets/coach
@@ -13,9 +18,59 @@ QLoRA, assistant 토큰만 (Qwen/Qwen3-4B)
 merge → GGUF → 이 PC의 Ollama 태그 4개
 ```
 
-경험 카드와 코드만 Git에 있습니다. 만든 JSONL, 어댑터, GGUF는 올리지 않습니다.
+명령의 세부 순서, SSH, GGUF, 앱 연결, 실패했을 때의 조치는 [학습 가이드](docs/TRAINING_GUIDE.txt)에 있습니다.  
+학습이 맞추는 행동과 손실은 [Jaso-Coach 학습 방향](docs/JASO_COACH.md)에 있습니다.  
+경험 카드와 자소서 글의 차이는 [경험 정리 vs 마스터 자소서](docs/EXPERIENCE_VS_MASTER_ESSAY.md)에 있습니다.
 
-GPU 없이 데이터와 게이트만 확인할 때:
+## 저장소에 있는 것
+
+| 포함 | 경로 |
+| --- | --- |
+| 경험 카드 | `datasets/experiences/` |
+| 대화 생성·계약·게이트 | `coach/` |
+| 로컬 GPU 학습 설정 | `configs/jaso_coach_local.yaml` |
+| RunPod 본학습 설정 | `configs/jaso_coach_runpod.yaml` |
+| 팟 진입 | `runpod/start.sh` |
+
+JSONL, Hugging Face 베이스, LoRA 어댑터, GGUF는 Git에 없습니다. 아래 명령으로 만듭니다.
+
+본학습은 24GB GPU 한 장(RTX 4090 또는 L4) 기준입니다. 2 epoch, 시퀀스 4096, 배치 1, gradient accumulation 16입니다. Windows에는 `bitsandbytes`가 없어서 4bit 대신 fp16/bf16 LoRA로 내려가고, VRAM을 더 씁니다. GPU가 없거나 16GB보다 작으면 데이터 확인까지만 하고 RunPod에서 학습합니다.
+
+## 받기
+
+```bash
+git clone https://github.com/rlatkdwns575/jasosupporter-ml.git
+cd jasosupporter-ml
+python -m venv .venv
+```
+
+Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+macOS / Linux:
+
+```bash
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+NVIDIA GPU가 있으면 [PyTorch](https://pytorch.org/get-started/locally/) 안내의 CUDA 빌드로 `torch`를 맞춘 뒤 확인합니다.
+
+```bash
+python -c "import torch; print(torch.__version__); print('cuda', torch.cuda.is_available())"
+```
+
+`cuda False`이면 아래 데이터 확인까지만 하고 RunPod로 갑니다.
+
+## 데이터와 게이트
+
+저장소 루트, 가상환경이 켜진 상태에서 실행합니다. 이 단계는 GPU가 없어도 됩니다.
 
 ```bash
 python -m coach.from_experiences
@@ -24,4 +79,100 @@ python -m coach.behavior_eval
 python -m coach.readiness --config configs/jaso_coach_runpod.yaml
 ```
 
-`ready: True` 이고 행동 검사 실패가 0이면 다음으로 갑니다. NVIDIA GPU가 있는 PC는 `configs/jaso_coach_local.yaml`, 없는 PC는 RunPod에서 `bash runpod/start.sh` 입니다.
+기대하는 결과:
+
+```text
+runpod ready: True
+checked 252 behavior rows, failures 0
+ready: True
+```
+
+행 수는 경험 카드가 지금과 같으면 train 222, val 30, incoming 272입니다. `ready: False`이거나 행동 검사 실패가 있으면 학습을 시작하지 않습니다. `train_coach`도 게이트 전에는 모델을 받지 않고 종료 코드 2로 끝납니다.
+
+## 로컬 GPU로 학습
+
+`nvidia-smi`에서 VRAM이 24GB 근처일 때입니다. 캐시 위치를 정한 뒤 로컬 설정을 씁니다. RunPod용 YAML의 출력 경로는 `/workspace`라서 이 PC에서는 쓰지 않습니다.
+
+Windows PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force D:\hf-cache
+$env:HF_HOME = "D:\hf-cache"
+$env:TOKENIZERS_PARALLELISM = "false"
+python -m sft.train_coach --config configs/jaso_coach_local.yaml
+```
+
+macOS / Linux:
+
+```bash
+mkdir -p "$HOME/hf-cache"
+export HF_HOME="$HOME/hf-cache"
+export TOKENIZERS_PARALLELISM=false
+python -m sft.train_coach --config configs/jaso_coach_local.yaml
+```
+
+로그에 `CUDA 없음 — CPU float32`가 보이면 멈추고 RunPod로 갑니다. 끝나면 `outputs/jaso-coach/adapter_config.json`이 있어야 합니다.
+
+## RunPod로 학습
+
+1. [RunPod](https://www.runpod.io)에서 RTX 4090 24GB 또는 L4 24GB 팟을 엽니다.
+2. 템플릿은 Runpod PyTorch, 또는 이미지 `pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime`을 고릅니다.
+3. Container disk와 `/workspace` Volume disk를 각각 40GB 이상으로 두고, SSH를 켭니다. 시작 명령은 비웁니다.
+4. 팟 안에서 저장소를 받고 학습합니다.
+
+```bash
+apt-get update && apt-get install -y git
+cd /workspace
+git clone https://github.com/rlatkdwns575/jasosupporter-ml.git
+cd jasosupporter-ml
+export HF_HOME=/workspace/hf-cache
+export TOKENIZERS_PARALLELISM=false
+python -m pip install --upgrade pip
+python -m pip install --no-cache-dir -r requirements-runpod.txt
+bash runpod/start.sh
+```
+
+`start.sh`가 대화를 다시 만든 다음 `configs/jaso_coach_runpod.yaml`로 학습합니다. 어댑터는 `/workspace/outputs/jaso-coach`에 남습니다. 종료 코드 2면 게이트가 닫힌 것이므로 모델을 받지 않습니다.
+
+경로만 볼 때는 본학습이 아닙니다. Qwen3-1.7B로 2 step만 돕니다.
+
+```bash
+CONFIG=configs/jaso_coach_smoke.yaml bash runpod/start.sh
+```
+
+학습이 끝나면 팟에서 병합합니다.
+
+```bash
+python -m sft.merge_lora \
+  --adapter /workspace/outputs/jaso-coach \
+  --out /workspace/outputs/jaso-coach-merged
+```
+
+병합 결과를 이 PC로 복사한 뒤에 팟을 끕니다. Volume disk는 Terminate하면 지워지므로, 복사 전에는 Stop만 합니다.
+
+## 학습 후
+
+병합한 가중치를 GGUF `Q4_K_M`으로 만든 뒤 태그를 등록합니다. 변환 명령과 앱 `.env`는 [학습 가이드](docs/TRAINING_GUIDE.txt) 7장과 8장에 있습니다.
+
+```bash
+python -m coach.write_modelfiles --gguf D:/models/jaso-coach-Q4_K_M.gguf --out ollama/generated
+ollama create jaso-balance -f ollama/generated/Modelfile.jaso-balance
+ollama create jaso-evidence -f ollama/generated/Modelfile.jaso-evidence
+ollama create jaso-insight -f ollama/generated/Modelfile.jaso-insight
+ollama create jaso-scan -f ollama/generated/Modelfile.jaso-scan
+```
+
+## 디렉터리
+
+```text
+coach/            시스템 프롬프트, 카드→대화, 게이트, Modelfile 작성
+sft/              QLoRA 학습, assistant 라벨 마스크, 병합
+configs/          로컬 / RunPod / 스모크 YAML
+datasets/
+  experiences/    학습 사실의 원본 카드
+  coach/          생성된 JSONL. Git에는 incoming/.gitkeep 만 있다
+runpod/           start.sh, Dockerfile
+schemas/          경험 카드와 코치 샘플 스키마
+docs/             학습 가이드와 방향 문서
+outputs/          어댑터와 병합 결과. Git에 올리지 않는다
+```
