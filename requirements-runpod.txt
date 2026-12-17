@@ -1,0 +1,10 @@
+# PyTorch CUDA 이미지 위에 설치한다. torch 는 이미지에 있는 빌드를 유지한다.
+transformers>=4.46,<5
+peft>=0.13,<1
+accelerate>=1.0,<2
+datasets>=3.0,<4
+bitsandbytes>=0.44,<1
+sentencepiece>=0.2
+protobuf>=4.25
+pyyaml>=6.0
+jsonschema>=4.20

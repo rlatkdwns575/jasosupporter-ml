@@ -32,4 +32,8 @@ wandb/
 runs/
 datasets/pipeline_logs/
 datasets/sft/gold_drafts/
+datasets/coach/*.jsonl
+datasets/coach/manifest.json
+datasets/coach/incoming/*.jsonl
+ollama/generated/
 reports/

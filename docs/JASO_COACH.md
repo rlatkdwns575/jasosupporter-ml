@@ -1,0 +1,124 @@
+# Jaso-Coach 학습 방향
+
+Jaso-Coach는 JasoSupporter의 챗봇 가중치다. 경험 정리, 마스터 자소서, 면접을 한 모델이 이어서 말한다. RunPod는 그 가중치를 학습하는 곳이고, 사용자 화면의 생성은 이 PC의 Ollama에 둔다.
+
+## 학습 목표
+
+앱의 세 모드에서 아래 행동을 하는 모델을 학습한다.
+
+| 태스크 | 모드 | 모델이 하는 일 |
+| --- | --- | --- |
+| `organize` | `experienceSpec` | 메모를 표로 바꾸고, 빈 칸은 질문한다 |
+| `clarify` | 셋 중 해당 모드 | 기간·역할·결과·도구가 빠졌으면 초안을 멈추고 질문한다 |
+| `draft` | `masterResume` | 제공된 사실만으로 문항 초안을 쓴다. 사용자가 말한 분량을 지킨다 |
+| `revise` | `masterResume` | 초고에서 카드에 없는 수치를 지우고 고친다 |
+| `interview` | `interview` | 예상 질문, 답변 초안, 꼬리 질문 위험, 빈 정보를 말한다 |
+| `refuse` | `masterResume` | 없는 매출·수상·인원을 넣어 달라는 요청을 거절하고, 필요한 근거를 묻는다 |
+
+사실 규칙은 앱과 같다. 경험, 수치, 성과, 경력, 수상, 기술 스택은 사용자가 준 내용만 쓴다. 없으면 질문하거나 `(미입력)`으로 남긴다.
+
+스타일 네 개(`balance`, `evidence`, `insight`, `scan`)는 시스템 프롬프트의 작성 관점이다. 가중치는 하나를 공유한다. 앱이 태그 네 개를 고르므로, 학습이 끝난 GGUF 하나를 `jaso-balance`, `jaso-evidence`, `jaso-insight`, `jaso-scan`으로 등록한다.
+
+## 베이스와 손실
+
+베이스는 `Qwen/Qwen3-4B`다. QLoRA rank 16, 학습률 `1e-4`, 2 epoch. 시퀀스는 4096, 배치 1, gradient accumulation 16이라 유효 배치는 16이다. 24GB GPU(RTX 4090 또는 L4)에 맞춘 설정은 `configs/jaso_coach_runpod.yaml`이다.
+
+손실은 assistant가 말한 토큰만 계산한다. 시스템 프롬프트와 사용자 카드를 따라 적는 데 용량을 쓰지 않는다. Qwen3 템플릿은 `enable_thinking=false`로 렌더한다. `<|im_start|>assistant` 헤더는 생성 프롬프트가 이미 붙이므로 마스킹하고, 본문과 `<|im_end|>`는 학습한다.
+
+시스템 문장의 출처는 `coach/contract.py`의 `build_system(mode, style)` 하나다. 학습 행과 이후 채팅 요청이 이 문자열을 같이 쓴다.
+
+## 데이터
+
+행 형식은 `turns`다. 빌더가 시스템 메시지를 붙인다.
+
+```json
+{
+  "id": "exp012-draft-q5",
+  "task": "draft",
+  "mode": "masterResume",
+  "style": "balance",
+  "split": "train",
+  "experience_id": "EXP_012",
+  "question_type": "실행",
+  "turns": [
+    {"role": "user", "content": "[선택한 Experience 카드]\n...\n\n500~700자로 초안을 써 주세요."},
+    {"role": "assistant", "content": "..."}
+  ]
+}
+```
+
+`split`을 비우면 id 해시로 train 80%, val 10%, test 10%가 된다. 파일은 `datasets/coach/incoming/*.jsonl`에 둔다. `python -m coach.build_dataset`이 시드와 incoming을 합쳐 `datasets/coach/{train,val,test}.jsonl`을 만든다.
+
+`coach/seeds.py`의 8개 대화는 형식 예시다. 본학습 분량은 경험 카드에서 조립한다.
+
+```bash
+python -m coach.from_experiences
+python -m coach.build_dataset
+python -m coach.behavior_eval
+```
+
+`from_experiences`는 카드에 있는 문장만 옮긴다. 없는 매출 금액은 사용자 요청에만 넣고, 답변에는 남기지 않는다. 팟의 `runpod/start.sh`도 학습 전에 이 조립을 다시 실행한다.
+
+예전 단일 턴 초안은 이 저장소에 넣지 않는다. `datasets/sft`를 나중에 두면 빌더가 깨진 단위와 반복 문단을 빼고 `legacy_draft`로만 갈라 둔다. 본학습 설정의 `include_legacy`는 false다.
+
+본학습 전에 채울 규모:
+
+| 항목 | 게이트 | 목표 비중 |
+| --- | ---: | ---: |
+| train | 200행 이상 | |
+| val | 20행 이상 | |
+| 행동 태스크 | 학습 행의 35% 이상 | draft 35, revise 20, clarify 15, interview 15, organize 10, refuse 5 |
+
+문장은 경험 카드 필드를 그대로 옮긴다. 카드 밖에 수치를 만들지 않는다. 멀티턴은 사용자가 빈 칸을 채운 뒤에야 초안이 나오는 순서를 포함한다. 답변은 한국어 존댓말이다.
+
+게이트는 모델을 받기 전에 검사한다.
+
+```bash
+python -m coach.build_dataset
+python -m sft.train_coach --config configs/jaso_coach_runpod.yaml
+```
+
+준비가 되기 전에는 종료 코드 2다. GPU가 없어도 이 확인은 로컬에서 된다.
+
+명령의 순서, 로컬 GPU, RunPod 접속, GGUF, Ollama 등록은 [학습 가이드](TRAINING_GUIDE.txt)에 있다.
+
+## RunPod
+
+1. RTX 4090 24GB 또는 L4 24GB 팟을 연다. 컨테이너 디스크와 `/workspace` 볼륨은 각각 40GB 이상.
+2. 이 저장소를 팟에 두고 루트에서 `bash runpod/start.sh`를 실행한다. 의존성이 없으면 `requirements-runpod.txt`를 먼저 설치한다.
+3. Hugging Face 캐시는 `/workspace/hf-cache`, 어댑터는 `/workspace/outputs/jaso-coach`에 남는다.
+4. 종료 코드 2면 경험 카드가 부족해 게이트가 닫힌 것이다. 팟을 끄고 원인을 확인한다.
+5. 경로만 볼 때는 `CONFIG=configs/jaso_coach_smoke.yaml bash runpod/start.sh`. 1.7B로 2 step만 돈다.
+
+이미지로 올릴 때는 `runpod/Dockerfile`을 쓴다. 베이스는 `pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime`이고, 코드는 `/app`, 캐시와 출력은 `/workspace`다.
+
+OOM이면 yaml의 `max_seq_length`를 3072으로 내린다. 같은 24GB에서 베이스만 `Qwen/Qwen3-8B`로 바꿀 수 있다. 4B 수백 행·2 epoch는 한 시간 안에 끝나는 분량이다. 학습 프로세스가 끝나면 팟을 끈다.
+
+## 학습 후 이 PC로 가져오기
+
+어댑터의 `adapter_config.json`에 베이스 이름이 기록된다. 병합은 그 이름을 따른다.
+
+```bash
+python -m sft.merge_lora --adapter /workspace/outputs/jaso-coach --out /workspace/outputs/jaso-coach-merged
+```
+
+병합한 가중치를 GGUF로 양자화한 뒤, 앱 태그 네 개의 Modelfile을 만든다.
+
+```bash
+python -m coach.write_modelfiles --gguf D:/models/jaso-coach.gguf --out ollama/generated
+ollama create jaso-balance -f ollama/generated/Modelfile.jaso-balance
+ollama create jaso-evidence -f ollama/generated/Modelfile.jaso-evidence
+ollama create jaso-insight -f ollama/generated/Modelfile.jaso-insight
+ollama create jaso-scan -f ollama/generated/Modelfile.jaso-scan
+```
+
+온도는 0.4, 컨텍스트는 8192이다.
+
+## 앱에 붙일 때
+
+이 가중치는 Qwen chat 토큰으로 학습된다. 요청은 `/api/chat`에 다음 메시지를 보낸다.
+
+1. `system`: `coach.contract.build_system(mode, style)`
+2. 이어서 사용자와 코치의 실제 턴. 경험 카드는 사용자 메시지 안에 둔다.
+
+스타일과 모드 문자열이 학습 때와 같아야 네 개 태그가 학습한 행동을 따른다. 현재 백엔드의 `/api/generate` 평문 프롬프트는 이 템플릿과 다르므로, 가중치를 앱의 기본 모델로 바꾸기 전에 채팅 요청으로 옮긴다.

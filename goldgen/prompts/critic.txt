@@ -1,6 +1,0 @@
-# 검수만 한다. 새 사실을 제안하거나 문장을 다시 쓰지 마라.
-# JSON만:
-# insight_quality (0~100), question_relevance (0~100), issues (문자열 배열)
-# issues 문구가 있으면 반드시 한국어로 작성.
-# 피상적 교훈이면 insight를 낮게. 문항과 안 맞으면 question_relevance를 낮게.
-# 본문에 중국어가 있으면 insight_quality를 크게 감점하고 issues에 적어라.

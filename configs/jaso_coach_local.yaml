@@ -1,0 +1,49 @@
+# 로컬 NVIDIA GPU 본학습. 하이퍼파라미터는 RunPod 설정과 같고, 저장 위치만 이 저장소의 outputs 다.
+# Windows 에는 bitsandbytes 가 없으므로 4bit 대신 fp16/bf16 LoRA 로 내려간다. VRAM 24GB 를 기준으로 한다.
+# GPU 가 없으면 이 파일로 학습하지 않는다. 데이터 확인만 하고 RunPod 가이드를 따른다.
+base_model: Qwen/Qwen3-4B
+dataset_dir: datasets/coach
+include_legacy: false
+min_train_rows: 200
+min_val_rows: 20
+min_behavior_ratio: 0.35
+allow_imbalanced: false
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+
+quantization:
+  bits: 4
+  type: nf4
+  compute_dtype: bfloat16
+  double_quant: true
+
+training:
+  epochs: 2
+  batch_size: 1
+  gradient_accumulation: 16
+  learning_rate: 1.0e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.05
+  lr_scheduler: cosine
+  max_seq_length: 4096
+  eval_steps: 20
+  logging_steps: 5
+  save_total_limit: 2
+  early_stopping_patience: 3
+  gradient_checkpointing: true
+  optim: paged_adamw_8bit
+  seed: 42
+  report_to: none
+
+output_dir: outputs/jaso-coach

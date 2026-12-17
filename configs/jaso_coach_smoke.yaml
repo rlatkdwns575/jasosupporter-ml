@@ -1,0 +1,43 @@
+# 팟에서 경로만 확인할 때. 시드 몇 건으로 2 step. 본학습 설정이 아니다.
+base_model: Qwen/Qwen3-1.7B
+dataset_dir: datasets/coach
+include_legacy: false
+min_train_rows: 1
+min_val_rows: 1
+min_behavior_ratio: 0
+allow_imbalanced: true
+
+lora:
+  r: 8
+  alpha: 16
+  dropout: 0.05
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+
+quantization:
+  bits: 4
+  type: nf4
+  compute_dtype: bfloat16
+  double_quant: true
+
+training:
+  epochs: 1
+  max_steps: 2
+  batch_size: 1
+  gradient_accumulation: 1
+  learning_rate: 1.0e-4
+  warmup_ratio: 0.0
+  max_seq_length: 2048
+  eval_steps: 2
+  logging_steps: 1
+  save_total_limit: 1
+  early_stopping_patience: 3
+  gradient_checkpointing: true
+  optim: adamw_torch
+  seed: 42
+  report_to: none
+
+output_dir: outputs/jaso-coach-smoke

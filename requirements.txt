@@ -1,29 +1,13 @@
-# Core ML
+# Jaso-Coach 학습에 쓰는 패키지. torch 의 CUDA 빌드는 PyTorch 안내 페이지 명령으로 맞춘다.
 torch>=2.2
-transformers>=4.44
-peft>=0.12
-trl>=0.9
+transformers>=4.46
+peft>=0.13
 datasets>=2.20
 accelerate>=0.33
-bitsandbytes>=0.43; platform_system != "Windows"
-
-# PPFT encoder
-sentence-transformers>=3.0
-
-# Preprocessing / PII
-spacy>=3.7
-
-# Evaluation
-numpy>=1.26
-pandas>=2.1
-rouge-score>=0.1
-sacrebleu>=2.4
-bert-score>=0.3.13
-
-# Config
+sentencepiece>=0.2
+protobuf>=4.25
 pyyaml>=6.0
-jsonschema>=4.20
-
-# Dev
-ruff>=0.4
 pytest>=8.0
+
+# Windows 에서는 설치하지 않는다. 없으면 학습 스크립트가 fp16/bf16 LoRA 로 바뀐다.
+bitsandbytes>=0.43; platform_system != "Windows"

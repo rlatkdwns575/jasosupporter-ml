@@ -1,0 +1,11 @@
+.git
+.venv
+.venv-train
+outputs
+reports
+datasets/coach
+**/__pycache__
+*.gguf
+*.safetensors
+*.bin
+*.log
