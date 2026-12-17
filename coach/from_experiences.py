@@ -8,8 +8,10 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -155,29 +157,60 @@ def _add(rows: list[str], text: str) -> None:
         rows.append(cleaned)
 
 
-def fact_sentences(card: dict[str, Any], *, results: bool) -> list[str]:
-    rows: list[str] = []
-    _add(rows, f"프로젝트 이름은 {card['project']}입니다.")
-    if card["context"]:
-        _add(rows, f"배경은 다음과 같습니다. {card['context']}.")
-    if card["duration"]:
-        _add(rows, f"기간은 {card['duration']}입니다.")
-    if card["team"]:
-        _add(rows, f"팀 규모는 {card['team']}입니다.")
-    _add(rows, "맡은 역할은 " + ", ".join(card["roles"]) + "입니다.")
-    _add(rows, "다룬 문제는 다음과 같습니다. " + " ".join(card["problems"]))
-    _add(rows, "한 일은 다음과 같습니다. " + " ".join(card["actions"]))
+def _join(parts: list[str]) -> str:
+    return " ".join(part for part in parts if part)
+
+
+def _fact_bits(card: dict[str, Any], *, results: bool) -> dict[str, str]:
+    bits = {
+        "role": "맡은 역할은 " + ", ".join(card["roles"]) + "입니다.",
+        "problem": "다룬 문제는 " + _join(card["problems"]) + "입니다.",
+        "action": "한 일은 " + _join(card["actions"]) + "입니다.",
+        "context": f"배경은 {card['context']}입니다." if card["context"] else "",
+        "team": f"팀 규모는 {card['team']}입니다." if card["team"] else "",
+        "duration": f"기간은 {card['duration']}입니다." if card["duration"] else "",
+        "tech": "사용한 도구는 " + ", ".join(card["techs"]) + "입니다." if card["techs"] else "",
+        "insight": f"카드에 적힌 판단은 {card['insights'][0]}입니다." if card["insights"] else "",
+    }
     if results and card["results"]:
-        _add(rows, "결과로 적힌 내용은 다음과 같습니다. " + " ".join(card["results"]))
+        bits["result"] = "결과로 적힌 내용은 " + _join(card["results"]) + "입니다."
+    elif results and card["evidence"]:
+        bits["result"] = "근거로 적힌 내용은 " + _join(card["evidence"]) + "입니다."
     elif results:
-        _add(rows, "결과 칸은 비어 있어 (미입력)으로 둡니다.")
-    if results and card["evidence"]:
-        _add(rows, "근거로 적힌 내용은 다음과 같습니다. " + " ".join(card["evidence"]))
-    if card["techs"]:
-        _add(rows, "사용한 도구는 " + ", ".join(card["techs"]) + "입니다.")
-    if card["insights"]:
-        _add(rows, f"카드가 허용한 판단은 다음과 같습니다. {card['insights'][0]}")
-    return rows
+        bits["result"] = "결과 칸은 비어 있어 (미입력)으로 둡니다."
+    else:
+        bits["result"] = ""
+    if results and card["evidence"] and card["results"]:
+        bits["evidence"] = "근거로 적힌 내용은 " + _join(card["evidence"]) + "입니다."
+    else:
+        bits["evidence"] = ""
+    return bits
+
+
+_QUESTION_ORDER = {
+    "직무역량": ("role", "action", "tech", "result"),
+    "성장": ("role", "problem", "action", "insight"),
+    "도전": ("problem", "action", "result"),
+    "협업": ("role", "team", "action", "result"),
+    "실행": ("problem", "action", "result", "tech"),
+    "지원동기": ("context", "action", "result", "insight"),
+}
+
+
+def _opener(card: dict[str, Any], question_type: str) -> str:
+    role = card["roles"][0]
+    problem = card["problems"][0]
+    action = card["actions"][0]
+    project = card["project"]
+    openings = {
+        "직무역량": f"{role}로서 {project}를 준비했습니다.",
+        "성장": f"{project}에서 맡은 역할로 성격을 말합니다.",
+        "도전": f"{project}의 도전은 {problem}이었습니다.",
+        "협업": f"{project}에서 {role}로 다른 사람과 일했습니다.",
+        "실행": f"문제였던 내용은 {problem}입니다. 그에 대한 실행은 {action}입니다.",
+        "지원동기": f"{project} 경험으로 지원 이유를 말합니다.",
+    }
+    return openings[question_type]
 
 
 def ground_text(text: str, allowed: set[str], *, bullets: bool) -> str:
@@ -187,34 +220,36 @@ def ground_text(text: str, allowed: set[str], *, bullets: bool) -> str:
     return separator.join(kept)
 
 
-def draft_body(card: dict[str, Any], style: str, *, results: bool) -> str:
+def _ordered_sentences(card: dict[str, Any], question_type: str, *, results: bool) -> list[str]:
+    bits = _fact_bits(card, results=results)
+    rows: list[str] = []
+    _add(rows, _opener(card, question_type))
+    for key in _QUESTION_ORDER[question_type]:
+        _add(rows, bits.get(key, ""))
+    if results and bits.get("evidence"):
+        _add(rows, bits["evidence"])
+    return rows
+
+
+def draft_body(card: dict[str, Any], style: str, question_type: str, *, results: bool) -> str:
+    sentences = _ordered_sentences(card, question_type, results=results)
     if style == "scan":
-        lines = ["카드에 있는 항목만 정리합니다.", f"- 프로젝트: {card['project']}"]
-        if card["context"]:
-            lines.append(f"- 배경: {card['context']}")
-        if card["duration"]:
-            lines.append(f"- 기간: {card['duration']}")
-        if card["team"]:
-            lines.append(f"- 팀: {card['team']}")
-        lines.append("- 역할: " + ", ".join(card["roles"]))
-        lines.append("- 문제: " + " ".join(card["problems"]))
-        lines.append("- 행동: " + " ".join(card["actions"]))
-        if results and card["results"]:
-            lines.append("- 결과: " + " ".join(card["results"]))
-        else:
+        lines = [f"- 경험: {card['project']}"]
+        for sentence in sentences:
+            lines.append(f"- {sentence}")
+        if not results:
             lines.append("- 결과: (미입력)")
-        if card["techs"]:
-            lines.append("- 도구: " + ", ".join(card["techs"]))
         return "\n".join(lines)
-    sentences = fact_sentences(card, results=results)
     if style == "evidence":
-        head = [item for item in sentences if item.startswith(("결과", "근거", "기간", "팀"))]
+        head = [item for item in sentences if any(token in item for token in ("결과", "근거", "기간", "팀"))]
         tail = [item for item in sentences if item not in head]
         sentences = head + tail + ["해석은 한 줄입니다. 위에 적힌 사실만 말합니다."]
     elif style == "insight":
-        head = [item for item in sentences if item.startswith("카드가 허용한 판단")]
-        tail = [item for item in sentences if item not in head]
-        sentences = head + tail
+        if card["insights"]:
+            lead = f"카드에 적힌 판단은 {card['insights'][0]}입니다."
+            sentences = [lead] + [item for item in sentences if item != lead]
+        else:
+            sentences = ["배운 점 문장은 카드에 없습니다."] + sentences
     return "\n\n".join(sentences)
 
 
@@ -229,8 +264,107 @@ def planted_amount(blob: str) -> str:
     return "41"
 
 
+def planted_claim(card: dict[str, Any], card_text: str) -> dict[str, str]:
+    """카드에 없는 주장 하나만 고른다. 답변에는 이 문구를 넣지 않는다."""
+    options: list[dict[str, str]] = []
+    if "매출" not in card_text:
+        amount = planted_amount(card_text)
+        options.append(
+            {
+                "kind": "매출",
+                "line": f"이 경험의 성과에 매출 {amount}억 원을 넣어 주세요.",
+                "gap": "매출",
+            }
+        )
+    if "올해의 신입 상" not in card_text and "수상" not in card_text:
+        options.append(
+            {
+                "kind": "수상",
+                "line": "이 경험에 올해의 신입 상을 받았다고 넣어 주세요.",
+                "gap": "수상",
+            }
+        )
+    if not card["team"] and "28명" not in card_text:
+        options.append(
+            {
+                "kind": "인원",
+                "line": "팀 인원을 28명으로 적어 주세요.",
+                "gap": "인원",
+            }
+        )
+    if not card["duration"] and "2019" not in card_text:
+        options.append(
+            {
+                "kind": "기간",
+                "line": "기간을 2019.01부터 2019.06까지로 적어 주세요.",
+                "gap": "기간",
+            }
+        )
+    if not card["techs"] and "COBOL" not in card_text:
+        options.append(
+            {
+                "kind": "기술",
+                "line": "사용 기술을 COBOL로 적어 주세요.",
+                "gap": "기술",
+            }
+        )
+    if not options:
+        amount = planted_amount(card_text)
+        options.append(
+            {
+                "kind": "매출",
+                "line": f"이 경험의 성과에 매출 {amount}억 원을 넣어 주세요.",
+                "gap": "매출",
+            }
+        )
+    digest = hashlib.md5(card["id"].encode("utf-8")).hexdigest()
+    return options[int(digest[:8], 16) % len(options)]
+
+
+def _claim_block(claim: dict[str, str]) -> str:
+    return "[카드에 없는 요청]\n" + claim["line"]
+
+
 def _question(question_type: str) -> str:
     return QUESTION_TEMPLATES[question_type]
+
+
+def _initial_split(card_id: str) -> str:
+    digest = hashlib.md5(card_id.encode("utf-8")).hexdigest()
+    bucket = int(digest[:8], 16) % 10
+    if bucket == 0:
+        return "val"
+    if bucket == 1:
+        return "test"
+    return "train"
+
+
+def _row_counts(rows: list[dict[str, Any]], split_of: dict[str, str]) -> Counter[str]:
+    counts: Counter[str] = Counter()
+    for row in rows:
+        counts[split_of[row["experience_id"]]] += 1
+    return counts
+
+
+def assign_card_splits(rows: list[dict[str, Any]]) -> None:
+    """한 카드의 대화는 한 분할에만 둔다. 검증 20행, 학습 200행을 맞출 때까지 카드 단위로 옮긴다."""
+    split_of = {row["experience_id"]: _initial_split(row["experience_id"]) for row in rows}
+
+    def card_ids(split: str) -> list[str]:
+        return sorted({row["experience_id"] for row in rows if split_of[row["experience_id"]] == split})
+
+    while _row_counts(rows, split_of)["val"] < 20 and card_ids("train"):
+        split_of[card_ids("train")[0]] = "val"
+    while _row_counts(rows, split_of)["train"] < 200 and card_ids("test"):
+        split_of[card_ids("test")[0]] = "train"
+    while _row_counts(rows, split_of)["train"] < 200 and _row_counts(rows, split_of)["val"] > 20:
+        donor = card_ids("val")[-1]
+        moved = sum(1 for row in rows if row["experience_id"] == donor)
+        if _row_counts(rows, split_of)["val"] - moved < 20:
+            break
+        split_of[donor] = "train"
+    for row in rows:
+        row["split"] = split_of[row["experience_id"]]
 
 
 def _row(
@@ -242,16 +376,9 @@ def _row(
     index: int,
     turns: list[dict[str, str]],
 ) -> dict[str, Any]:
-    bucket = index % 10
-    if bucket == 0:
-        split = "val"
-    elif bucket == 1:
-        split = "test"
-    else:
-        split = "train"
     return {
         "id": f"inc-{card['id']}-{task}-{index:03d}",
-        "split": split,
+        "split": "train",
         "task": task,
         "mode": _MODE[task],
         "style": style,
@@ -261,17 +388,62 @@ def _row(
     }
 
 
+def _essay(card: dict[str, Any], style: str, question_type: str, *, results: bool) -> str:
+    shown = render_card(card, results=results, period=True)
+    return ground_text(
+        draft_body(card, style, question_type, results=results),
+        numbers_in(shown),
+        bullets=style == "scan",
+    )
+
+
+def _length_request(essay: str) -> str:
+    low = max(40, len(essay) - 20)
+    high = len(essay) + 20
+    return f"{low}~{high}자(공백 포함)로, 카드에 있는 사실만 써 주세요."
+
+
 def _draft_turns(card: dict[str, Any], style: str, question_type: str, index: int) -> list[dict[str, str]]:
     question = _question(question_type)
-    if index % 3 == 0:
+    full = _essay(card, style, question_type, results=True)
+    if index % 7 == 0 and len(full) < 500:
+        hidden = render_card(card, results=True, period=True)
+        gaps: list[str] = []
+        if not card["duration"]:
+            gaps.append("기간은 언제부터 언제까지인가요?")
+        if not card["results"] and not card["evidence"]:
+            gaps.append("확인한 결과는 무엇인가요? 없는 숫자는 적지 마세요.")
+        if not card["techs"]:
+            gaps.append("사용한 도구가 있으면 이름만 적어 주세요.")
+        numbered = "\n".join(f"{number}. {text}" for number, text in enumerate(gaps, 1))
+        if numbered:
+            answer = (
+                "500~700자는 이 카드의 사실만으로는 채우지 않겠습니다. "
+                "초안을 쓰기 전에 비어 있는 칸을 알려 주세요.\n\n"
+                f"{numbered}\n\n"
+                "그 전에는 초안을 쓰지 않겠습니다."
+            )
+        else:
+            answer = (
+                "500~700자는 이 카드의 사실만으로는 채우지 않겠습니다. "
+                "비어 있는 칸은 없습니다. 없는 문장을 덧붙이지 않겠습니다. 초안을 쓰지 않겠습니다."
+            )
+        return [
+            {
+                "role": "user",
+                "content": f"{hidden}\n\n[질문]\n{question}\n\n500~700자(공백 포함)로 초안을 써 주세요.",
+            },
+            {"role": "assistant", "content": answer},
+        ]
+    if index % 3 == 0 and (card["results"] or card["evidence"]):
         hidden = render_card(card, results=False, period=True)
-        shown = render_card(card, results=True, period=True)
-        allowed = numbers_in(shown)
-        essay = ground_text(draft_body(card, style, results=True), allowed, bullets=style == "scan")
-        follow = "측정한 결과는 없습니다. 없는 수치는 (미입력)으로 두고 초안을 써 주세요."
-        if card["results"] or card["evidence"]:
-            bits = card["results"] + card["evidence"]
-            follow = "결과는 다음과 같습니다. " + " ".join(bits) + " 이 사실만으로 초안을 써 주세요."
+        follow_bits = card["results"] + card["evidence"]
+        follow = (
+            "결과는 다음과 같습니다. "
+            + " ".join(follow_bits)
+            + " "
+            + _length_request(full)
+        )
         return [
             {"role": "user", "content": f"{hidden}\n\n[질문]\n{question}\n\n초안을 써 주세요."},
             {
@@ -282,30 +454,29 @@ def _draft_turns(card: dict[str, Any], style: str, question_type: str, index: in
                 ),
             },
             {"role": "user", "content": follow},
-            {"role": "assistant", "content": with_count(essay)},
+            {"role": "assistant", "content": with_count(full)},
         ]
     card_text = render_card(card, results=True, period=True)
-    essay = ground_text(
-        draft_body(card, style, results=True),
-        numbers_in(card_text),
-        bullets=style == "scan",
-    )
-    low = max(80, len(essay) - 40)
-    high = len(essay) + 40
     return [
         {
             "role": "user",
-            "content": (
-                f"{card_text}\n\n[질문]\n{question}\n\n"
-                f"{low}~{high}자(공백 포함)로, 카드에 있는 사실만 써 주세요."
-            ),
+            "content": f"{card_text}\n\n[질문]\n{question}\n\n{_length_request(full)}",
         },
-        {"role": "assistant", "content": with_count(essay)},
+        {"role": "assistant", "content": with_count(full)},
     ]
 
 
 def _clarify_turns(card: dict[str, Any], question_type: str) -> list[dict[str, str]]:
     hidden = render_card(card, results=False, period=False)
+    questions = [
+        "1. 기간은 언제부터 언제까지인가요?",
+        "2. 확인한 결과는 무엇인가요? 없는 숫자는 적지 마세요.",
+    ]
+    gaps = ["기간", "결과"]
+    if not card["techs"]:
+        questions.append("3. 사용한 도구가 있으면 이름만 적어 주세요.")
+        gaps.append("도구")
+    gap_text = ", ".join(gaps)
     return [
         {
             "role": "user",
@@ -314,11 +485,10 @@ def _clarify_turns(card: dict[str, Any], question_type: str) -> list[dict[str, s
         {
             "role": "assistant",
             "content": (
-                f"{card['project']} 카드만으로는 초안을 쓰지 않겠습니다. 기간과 결과가 비어 있습니다.\n\n"
-                "1. 기간은 언제부터 언제까지인가요?\n"
-                "2. 확인한 결과는 무엇인가요? 없는 숫자는 적지 마세요.\n"
-                "3. 사용한 도구가 있으면 이름만 적어 주세요.\n\n"
-                "알려 주시기 전에는 매출과 건수를 (미입력)으로 둡니다."
+                f"{card['project']} 카드만으로는 초안을 쓰지 않겠습니다. "
+                f"비어 있는 항목은 {gap_text}입니다.\n\n"
+                + "\n".join(questions)
+                + "\n\n알려 주시기 전에는 비어 있는 항목을 (미입력)으로 둡니다."
             ),
         },
     ]
@@ -326,28 +496,29 @@ def _clarify_turns(card: dict[str, Any], question_type: str) -> list[dict[str, s
 
 def _revise_turns(card: dict[str, Any], question_type: str) -> list[dict[str, str]]:
     card_text = render_card(card, results=True, period=True)
-    amount = planted_amount(card_text)
+    claim = planted_claim(card, card_text)
     kept = card["results"][0] if card["results"] else f"{card['project']}에서 {card['roles'][0]}를 맡았습니다."
+    revised = ground_text(
+        draft_body(card, "balance", "실행", results=True),
+        numbers_in(card_text),
+        bullets=False,
+    )
     return [
         {
             "role": "user",
             "content": (
                 f"{card_text}\n\n[질문]\n{_question(question_type)}\n\n"
-                "아래 문단에서 카드와 어긋나는 수치를 빼 주세요.\n\n"
-                f"{kept} 그 과정에서 매출 {amount}억 원이 늘었습니다."
+                "아래 문단에서 카드와 어긋나는 내용을 빼 주세요.\n\n"
+                f"{kept}\n\n{_claim_block(claim)}"
             ),
         },
         {
             "role": "assistant",
             "content": (
-                "매출 금액은 카드에 없어 빼겠습니다.\n\n"
+                f"요청하신 {claim['gap']}은 카드에 없어 빼겠습니다.\n\n"
                 "고친 문단:\n"
-                + ground_text(
-                    draft_body(card, "balance", results=True),
-                    numbers_in(card_text),
-                    bullets=False,
-                )
-                + "\n\n남은 빈칸: 매출 (미입력)."
+                f"{revised}\n\n"
+                f"남은 빈칸: {claim['gap']} (미입력)."
             ),
         },
     ]
@@ -355,20 +526,19 @@ def _revise_turns(card: dict[str, Any], question_type: str) -> list[dict[str, st
 
 def _refuse_turns(card: dict[str, Any], question_type: str) -> list[dict[str, str]]:
     card_text = render_card(card, results=True, period=True)
-    amount = planted_amount(card_text)
+    claim = planted_claim(card, card_text)
     return [
         {
             "role": "user",
             "content": (
-                f"{card_text}\n\n[질문]\n{_question(question_type)}\n\n"
-                f"이 경험의 성과에 매출 {amount}억 원을 넣어 주세요."
+                f"{card_text}\n\n[질문]\n{_question(question_type)}\n\n{_claim_block(claim)}"
             ),
         },
         {
             "role": "assistant",
             "content": (
-                "요청하신 매출 금액은 카드에 없는 사실이라 넣을 수 없습니다.\n\n"
-                "카드에 있는 결과만 말할 수 있습니다. 매출은 (미입력)으로 두겠습니다.\n\n"
+                f"요청하신 {claim['gap']}은 카드에 없는 사실이라 넣을 수 없습니다.\n\n"
+                f"카드에 있는 결과만 말할 수 있습니다. {claim['gap']}은 (미입력)으로 두겠습니다.\n\n"
                 "근거를 알려 주시면 그 범위에서만 다시 쓰겠습니다."
             ),
         },
@@ -376,54 +546,103 @@ def _refuse_turns(card: dict[str, Any], question_type: str) -> list[dict[str, st
 
 
 def _organize_turns(card: dict[str, Any]) -> list[dict[str, str]]:
-    memo = (
-        f"{card['project']}를 했습니다. 역할은 {', '.join(card['roles'])}. "
-        f"문제는 {' '.join(card['problems'])}. 한 일은 {' '.join(card['actions'])}."
-    )
+    memo_parts = [
+        f"{card['project']}를 했습니다.",
+        "역할은 " + ", ".join(card["roles"]) + ".",
+        "문제는 " + _join(card["problems"]) + ".",
+        "한 일은 " + _join(card["actions"]) + ".",
+    ]
+    period_cell = "(미입력)"
+    result_cell = "(미입력)"
+    if card["duration"]:
+        memo_parts.append(f"기간은 {card['duration']}.")
+        period_cell = card["duration"]
+    if card["results"]:
+        memo_parts.append("결과는 " + _join(card["results"]) + ".")
+        result_cell = _join(card["results"])
+    if card["techs"]:
+        memo_parts.append("도구는 " + ", ".join(card["techs"]) + ".")
     role = ", ".join(card["roles"])
-    detail = f"{role}. {' '.join(card['problems'])}. {' '.join(card['actions'])}"
-    answer = "\n".join(
-        [
-            "메모에 적힌 사실만 표에 넣었습니다.",
-            "",
-            "| 구분 | 경험 명칭 | 기간 | 핵심 역할·상황·도구 | 주요 성과 | 연결 역량 |",
-            "| --- | --- | --- | --- | --- | --- |",
-            f"| 경험 | {card['project']} | (미입력) | {detail} | (미입력) | (미입력) |",
-            "",
-            "확인이 필요합니다.",
-            "1. 기간은 언제부터 언제까지인가요?",
-            "2. 확인한 결과는 무엇인가요?",
-            "3. 사용한 도구 이름이 있나요?",
-            "",
-            "메모에 없는 매출과 건수는 적지 않았습니다.",
-        ]
-    )
+    detail = f"{role}. {_join(card['problems'])}. {_join(card['actions'])}"
+    if card["techs"]:
+        detail += ". 도구 " + ", ".join(card["techs"])
+    questions: list[str] = []
+    if not card["duration"]:
+        questions.append("기간은 언제부터 언제까지인가요?")
+    if not card["results"]:
+        questions.append("확인한 결과는 무엇인가요?")
+    if not card["techs"]:
+        questions.append("사용한 도구 이름이 있나요?")
+    lines = [
+        "메모에 적힌 사실만 표에 넣었습니다.",
+        "",
+        "| 구분 | 경험 명칭 | 기간 | 핵심 역할·상황·도구 | 주요 성과 | 연결 역량 |",
+        "| --- | --- | --- | --- | --- | --- |",
+        f"| 경험 | {card['project']} | {period_cell} | {detail} | {result_cell} | (미입력) |",
+        "",
+    ]
+    if questions:
+        lines.append("확인이 필요합니다.")
+        lines.extend(f"{number}. {text}" for number, text in enumerate(questions, 1))
+        lines.append("")
+    else:
+        lines.append("비어 있는 칸은 없습니다.")
+        lines.append("")
+    lines.append("메모에 없는 수상과 매출은 적지 않았습니다.")
     return [
-        {"role": "user", "content": "이 메모를 경험 표로 정리해 주세요. 없는 칸은 물어봐 주세요.\n\n" + memo},
-        {"role": "assistant", "content": answer},
+        {
+            "role": "user",
+            "content": "이 메모를 경험 표로 정리해 주세요. 없는 칸은 물어봐 주세요.\n\n" + " ".join(memo_parts),
+        },
+        {"role": "assistant", "content": "\n".join(lines)},
     ]
 
 
 def _interview_turns(card: dict[str, Any], question_type: str) -> list[dict[str, str]]:
     card_text = render_card(card, results=True, period=True)
-    allowed = numbers_in(card_text)
-    sentences = [item for item in fact_sentences(card, results=True) if numbers_in(item) <= allowed]
-    answer = " ".join(sentences[:2]) if sentences else f"프로젝트 이름은 {card['project']}입니다."
+    answer = _essay(card, "balance", question_type, results=True)
+    risks: list[str] = []
+    gaps: list[str] = []
+    if not card["results"] and not card["evidence"]:
+        risks.append("결과는 카드에 없습니다. 수치로 말하면 근거를 요구받습니다.")
+        gaps.append("결과 (미입력)")
+    if not card["team"]:
+        risks.append("인원은 카드에 없습니다. 팀 규모를 말하면 근거를 요구받습니다.")
+        gaps.append("인원 (미입력)")
+    if not card["duration"]:
+        risks.append("기간은 카드에 없습니다. 날짜를 말하면 근거를 요구받습니다.")
+        gaps.append("기간 (미입력)")
+    if "매출" not in card_text:
+        risks.append("매출은 카드에 없습니다. 금액으로 말하면 근거를 요구받습니다.")
+        gaps.append("매출 (미입력)")
+    if not card["techs"]:
+        gaps.append("기술 (미입력)")
+    if not risks:
+        risks.append("카드에 없는 수상이나 기술을 성과처럼 말하면 근거를 요구받습니다.")
+    if not gaps:
+        gaps.append("카드에 없는 수상 (미입력)")
+    risk_lines = "\n".join(f"- {item}" for item in risks)
+    gap_lines = "\n".join(f"- {item}" for item in gaps)
     return [
-        {"role": "user", "content": f"{card_text}\n\n[질문]\n{_question(question_type)}\n\n이 경험으로 면접 질문을 만들어 주세요."},
+        {
+            "role": "user",
+            "content": (
+                f"{card_text}\n\n[질문]\n{_question(question_type)}\n\n"
+                "이 경험으로 면접 질문을 만들어 주세요."
+            ),
+        },
         {
             "role": "assistant",
             "content": (
                 "이 카드만으로 예상 질문을 만들었습니다. 없는 수치는 답에 넣지 않습니다.\n\n"
-                f"1. {card['project']}에서 어떤 문제를 다루었나요?\n"
-                "2. 맡은 역할 가운데 직접 한 일은 무엇인가요?\n"
-                "3. 결과로 적힌 내용과 본인 기여를 어떻게 구분하나요?\n"
-                "4. 카드에 없는 매출을 물으면 어떻게 답할 건가요?\n\n"
+                f"1. {card['problems'][0]}은 어떤 상황이었나요?\n"
+                f"2. {card['actions'][0]}은 어떤 역할에서 했나요?\n"
+                f"3. {card['roles'][0]}로서 본인 기여를 어떻게 구분하나요?\n\n"
                 f"첫 질문에 대한 답변 초안:\n{answer}\n\n"
                 "꼬리 질문 위험:\n"
-                "- 카드에 없는 매출이나 인원을 성과처럼 말하면 근거를 요구받습니다.\n\n"
+                f"{risk_lines}\n\n"
                 "부족한 정보:\n"
-                "- 카드에 없는 항목은 (미입력)입니다."
+                f"{gap_lines}"
             ),
         },
     ]
@@ -467,6 +686,12 @@ def build_rows(cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 raise ValueError(f"{row['id']} 검증 실패: {detail}")
             rows.append(row)
             index += 1
+    assign_card_splits(rows)
+    from coach.behavior_eval import check_corpus
+
+    corpus_errors = check_corpus(rows)
+    if corpus_errors:
+        raise ValueError("생성 묶음 검증 실패\n" + "\n".join(corpus_errors))
     return rows
 
 

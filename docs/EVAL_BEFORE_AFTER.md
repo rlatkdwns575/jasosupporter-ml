@@ -31,7 +31,9 @@ A의 테스트 문항은 B의 개선에 넣지 않는다. 평가기를 그 문�
 
 ## 세트를 나누는 순서
 
-학습을 먼저 돌려도 된다. 조건은 최종 비교 문항을 학습과 EvalOpt 적합에 넣지 않는 것이다.
+고정은 생성기를 다시 돌린 뒤의 `datasets/coach/test.jsonl`로 한다. 경험 ID로 나누기 전의 파일을 먼저 고정하면 같은 카드가 학습과 평가에 함께 들어간다. 이미 `evalopt/frozen/test.jsonl`이 있어도 아래 1번을 다시 실행하고, 그 결과로 2번 복사를 다시 한다.
+
+학습은 그 고정 뒤에 한다. 최종 비교 문항은 학습 평가와 EvalOpt 적합에 넣지 않는다.
 
 1. 저장소 루트에서 대화를 만든다.
 
@@ -198,7 +200,7 @@ python scripts/evaluate.py \
 
 ## 권하는 순서
 
-1. `test.jsonl`을 `evalopt/frozen/`에 복사한다.
+1. `from_experiences`와 `build_dataset`을 다시 실행하고, 그 `test.jsonl`을 `evalopt/frozen/`에 복사한다.
 2. RunPod 또는 로컬 GPU로 Jaso-Coach를 학습한다.
 3. 고정한 테스트 문항으로 학습 전과 학습 후 답변을 만든다.
 4. 사람을 가린 A/B로 고르게 하고, 사실성 위반을 따로 센다.

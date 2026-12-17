@@ -174,29 +174,37 @@ JSONL은 GitHub에 없다. 경험 카드에서 다시 만든다. 카드에 없�
     python -m coach.from_experiences
 
     성공하면 datasets/coach/incoming/from_experiences.jsonl 이 생기고, 행 수가 출력된다.
-    272행 근처다. 카드 수가 줄면 이 숫자도 줄어 게이트가 닫힐 수 있다.
+    현재 카드에서는 272행이다. 카드 수가 줄면 이 숫자도 줄어 게이트가 닫힐 수 있다.
+    한 경험 ID의 대화는 train, val, test 중 한곳에만 들어간다.
+    답변 틀은 문항, 스타일, 비어 있는 칸에 따라 달라진다.
 
 3.2. 시드와 방금 만든 파일을 합쳐 train, val, test로 나눈다.
 
     python -m coach.build_dataset
 
-    기대하는 출력의 형태:
+    현재 카드와 시드 8개에서는 다음처럼 나온다.
 
-    behavior train=222, val=30, test=28 | incoming=272 | legacy_train=0
+    behavior train=230, val=23, test=27 | incoming=272 | legacy_train=0
     runpod ready: True
 
-    행 수는 카드 구성이 같으면 이 값이다.
+    성공 기준은 runpod ready: True 다. 위 행 수는 현재 카드에서 나온 예다.
     runpod ready: False 이면 그 아래의 - 이유를 읽고 4장을 넘어가지 않는다.
     학습 행 200 미만, 검증 행 20 미만, 행동 태스크 비율 35% 미만이면 게이트가 닫힌다.
+    200행과 20행은 시작 조건이다.
+    본학습은 경험 ID로 나눈 분할과, 문항·스타일·빈칸마다 다른 답변 틀로 만든 데이터로 한다.
+    같은 문장 틀로 행만 늘린 학습이 이미 끝났다면 그 어댑터는 파이프라인 확인용이다.
+    앱에 넣는 어댑터는 이 데이터를 다시 만든 뒤의 학습이다.
 
-3.3. 답변이 카드 안의 숫자만 쓰는지, 심어 둔 가짜 매출을 지우는지를 검사한다.
+3.3. 답변이 카드 안의 숫자만 쓰는지, 심어 둔 거짓 주장을 답변에서 빼는지를 검사한다.
+    정리 답변이 메모에 이미 있는 기간, 결과, 도구를 다시 묻지 않는지도 본다.
 
     python -m coach.behavior_eval
 
-    마지막 줄이 이 형태여야 한다.
+    현재 데이터에서는 마지막 줄이 이 형태다.
 
-    checked 252 behavior rows, failures 0
+    checked 253 behavior rows, failures 0
 
+    성공 기준은 failures 0 이다. 검사한 행 수는 현재 데이터의 예다.
     failures 가 0이 아니면 그 위에 찍힌 id와 이유를 고친 뒤 3.1부터 다시 한다.
     학습을 시작하면 안 된다.
 
@@ -217,8 +225,8 @@ JSONL은 GitHub에 없다. 경험 카드에서 다시 만든다. 카드에 없�
     기대 출력:
 
     ready: True
-    train_rows: 222
-    val_rows: 30
+    train_rows: 230
+    val_rows: 23
     behavior_ratio: 100%
 
     ready: False 이면 종료 코드가 2다. PowerShell에서는 이렇게 본다.
@@ -270,7 +278,7 @@ JSONL은 GitHub에 없다. 경험 카드에서 다시 만든다. 카드에 없�
      Windows는 세 번째다. bitsandbytes가 없어도 24GB면 진행한다.
      CUDA 없음 — CPU float32 가 보이면 즉시 Ctrl+C 로 멈추고 6장으로 간다.
 
-     학습 행 약 222, 유효 배치 16, 2 epoch 이면 optimizer step은 약 28이다.
+     학습 행이 230 근처이고 유효 배치가 16, epoch가 2이면 optimizer step은 30 안쪽이다.
      다운로드를 뺀 학습 시간은 수십 분 안쪽을 본다. 1시간을 넘기 시작하면 6.8의 OOM 항목을 본다.
 
 5.2. 끝나면 이 파일이 있어야 한다.
@@ -576,7 +584,10 @@ ollama create 가 모델을 못 찾음
 
 학습 명령과 별도이다. 절차는 docs/EVAL_BEFORE_AFTER.md 에 있다.
 
-테스트 문항을 먼저 고정한다. 이 파일의 경험은 평가기 적합에 넣지 않는다.
+테스트 문항은 3.1과 3.2로 다시 만든 datasets/coach/test.jsonl 로 고정한다.
+경험 ID로 나누기 전의 파일을 고정하면 같은 경험이 학습과 평가에 함께 들어간다.
+이미 복사해 둔 파일이 있으면 아래 복사를 다시 한다.
+이 파일의 경험은 평가기 적합에 넣지 않는다.
 
     mkdir -p evalopt/frozen
     cp datasets/coach/test.jsonl evalopt/frozen/test.jsonl

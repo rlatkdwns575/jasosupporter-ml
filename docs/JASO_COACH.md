@@ -41,13 +41,13 @@ Jaso-Coach는 JasoSupporter의 챗봇 가중치다. 경험 정리, 마스터 자
   "experience_id": "EXP_012",
   "question_type": "실행",
   "turns": [
-    {"role": "user", "content": "[선택한 Experience 카드]\n...\n\n500~700자로 초안을 써 주세요."},
+    {"role": "user", "content": "[선택한 Experience 카드]\n...\n\n카드에 있는 사실만 써 주세요."},
     {"role": "assistant", "content": "..."}
   ]
 }
 ```
 
-`split`을 비우면 id 해시로 train 80%, val 10%, test 10%가 된다. 파일은 `datasets/coach/incoming/*.jsonl`에 둔다. `python -m coach.build_dataset`이 시드와 incoming을 합쳐 `datasets/coach/{train,val,test}.jsonl`을 만든다.
+`from_experiences`는 경험 ID로 train, val, test를 정한다. 한 카드의 대화는 한 분할에만 들어간다. 검증이 20행보다 적거나 학습이 200행보다 적으면, 카드를 통째로 옮겨 그 수를 맞춘다. `split`을 비운 손글 행만 id 해시로 train 80%, val 10%, test 10%가 된다. 파일은 `datasets/coach/incoming/*.jsonl`에 둔다. `python -m coach.build_dataset`이 시드와 incoming을 합쳐 `datasets/coach/{train,val,test}.jsonl`을 만든다.
 
 `coach/seeds.py`의 8개 대화는 형식 예시다. 본학습 분량은 경험 카드에서 조립한다.
 
@@ -57,17 +57,19 @@ python -m coach.build_dataset
 python -m coach.behavior_eval
 ```
 
-`from_experiences`는 카드에 있는 문장만 옮긴다. 없는 매출 금액은 사용자 요청에만 넣고, 답변에는 남기지 않는다. 팟의 `runpod/start.sh`도 학습 전에 이 조립을 다시 실행한다.
+`from_experiences`는 카드에 있는 문장만 옮긴다. 문항마다 상황, 행동, 결과의 순서가 다르고, 스타일마다 목록·수치·판단의 위치가 다르다. 카드가 짧은데 500~700자를 요구하면 초안을 쓰지 않고, 비어 있는 칸만 묻는다. 없는 매출, 수상, 인원, 기간, 기술은 그 카드에 없는 항목만 사용자 요청에 넣고, 답변에는 남기지 않는다. 팟의 `runpod/start.sh`도 학습 전에 이 조립을 다시 실행한다.
 
 예전 단일 턴 초안은 이 저장소에 넣지 않는다. `datasets/sft`를 나중에 두면 빌더가 깨진 단위와 반복 문단을 빼고 `legacy_draft`로만 갈라 둔다. 본학습 설정의 `include_legacy`는 false다.
 
-본학습 전에 채울 규모:
+학습을 열기 위한 바닥:
 
 | 항목 | 게이트 | 목표 비중 |
 | --- | ---: | ---: |
 | train | 200행 이상 | |
 | val | 20행 이상 | |
 | 행동 태스크 | 학습 행의 35% 이상 | draft 35, revise 20, clarify 15, interview 15, organize 10, refuse 5 |
+
+200행과 20행은 시작 조건이다. 본학습은 경험 ID로 나눈 분할과, 문항·스타일·빈칸마다 다른 답변 틀로 만든 데이터로 한다. 같은 문장 틀로 행만 늘린 학습의 어댑터는 파이프라인 확인용이다. 앱에 넣는 어댑터는 이 데이터를 다시 만든 뒤의 학습이다.
 
 문장은 경험 카드 필드를 그대로 옮긴다. 카드 밖에 수치를 만들지 않는다. 멀티턴은 사용자가 빈 칸을 채운 뒤에야 초안이 나오는 순서를 포함한다. 답변은 한국어 존댓말이다.
 

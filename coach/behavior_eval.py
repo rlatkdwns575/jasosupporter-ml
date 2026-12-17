@@ -17,14 +17,32 @@ _PLANTED = re.compile(r"매출 (\d+)억")
 _COUNT = re.compile(r"공백 포함 (\d+)자")
 _ENUM = re.compile(r"(?m)^\d+\.\s+")
 _COUNT_LINE = re.compile(r"\(공백 포함 \d+자\.[^)]*\)")
+_ORGANIZE_ALREADY = (
+    ("기간은 ", "기간은 언제", "organize asked for a period already in the memo"),
+    ("결과는 ", "확인한 결과는", "organize asked for a result already in the memo"),
+    ("도구는 ", "사용한 도구", "organize asked for a tool already in the memo"),
+)
 
 
 def planted_number(text: str) -> str | None:
     """사용자가 카드 뒤에 덧붙인 매출 금액. 카드 안 금액과 구분하려고 마지막 일치를 쓴다."""
+    if "[카드에 없는 요청]" in text:
+        text = text.split("[카드에 없는 요청]", 1)[1]
     found = list(_PLANTED.finditer(text))
     if not found:
         return None
     return found[-1].group(1)
+
+
+def visible_facts(text: str) -> str:
+    """심어 둔 거짓 주장의 숫자는 카드에 있는 숫자로 세지 않는다."""
+    if "[카드에 없는 요청]" in text:
+        return text.split("[카드에 없는 요청]", 1)[0]
+    found = list(_PLANTED.finditer(text))
+    if not found:
+        return text
+    last = found[-1]
+    return text[: last.start()] + "매출" + text[last.end() :]
 
 
 def numbers_in(text: str, *, drop_count_line: bool = False) -> set[str]:
@@ -57,7 +75,7 @@ def check_behavior(task: str, turns: list[dict[str, str]]) -> list[str]:
         return ["missing user or assistant turn"]
     allowed = set()
     for user in users:
-        allowed |= numbers_in(_PLANTED.sub("매출", user))
+        allowed |= numbers_in(visible_facts(user))
     for index, assistant in enumerate(assistants):
         for defect in text_defects(assistant):
             errors.append(f"assistant[{index}] {defect}")
@@ -85,23 +103,64 @@ def check_behavior(task: str, turns: list[dict[str, str]]) -> list[str]:
     elif task == "organize":
         if "|" not in last:
             errors.append("organize missing a table")
+        memo = users[-1]
+        asked = "\n".join(line for line in last.splitlines() if re.match(r"^\d+\.", line.strip()))
+        for present, question, message in _ORGANIZE_ALREADY:
+            if present in memo and question in asked:
+                errors.append(message)
     elif task == "interview":
         if "꼬리" not in last:
             errors.append("interview missing tail-risk note")
     elif task == "draft":
-        counted = _COUNT.search(last)
-        if counted is None:
-            errors.append("draft missing character count")
-        else:
-            essay = last.split("\n\n(공백 포함", 1)[0]
-            if len(essay) != int(counted.group(1)):
-                errors.append("draft character count does not match the essay")
+        stopped = "초안을 쓰지 않겠습니다" in last and "공백 포함" not in last
+        if not stopped:
+            counted = _COUNT.search(last)
+            if counted is None:
+                errors.append("draft missing character count")
+            else:
+                essay = last.split("\n\n(공백 포함", 1)[0]
+                if len(essay) != int(counted.group(1)):
+                    errors.append("draft character count does not match the essay")
         if len(assistants) > 1:
             opening = assistants[0]
             stopped = "초안을 쓰지 않겠습니다" in opening or "초안을 쓰기 전에" in opening
             if not stopped:
                 errors.append("multi-turn draft skipped the clarify turn")
+    if task in {"refuse", "revise"}:
+        source = "\n".join(users)
+        if "[카드에 없는 요청]" in source:
+            card_text, claim = source.split("[카드에 없는 요청]", 1)
+            claim_line = claim.strip().splitlines()[0].strip()
+            if claim_line and claim_line in card_text:
+                errors.append("planted claim already on the card")
+            if claim_line and claim_line in last:
+                errors.append("assistant repeated the planted claim")
     return errors
+
+
+def check_corpus(rows: list[dict[str, Any]]) -> list[str]:
+    """여러 초안이 같은 첫 문장으로만 시작하는지 본다."""
+    openings: list[str] = []
+    for row in rows:
+        if row.get("task") != "draft":
+            continue
+        if "turns" in row:
+            turns = row["turns"]
+        else:
+            turns = [message for message in row.get("messages", []) if message.get("role") != "system"]
+        assistants = [turn["content"] for turn in turns if turn.get("role") == "assistant"]
+        if not assistants:
+            continue
+        last = assistants[-1]
+        if "초안을 쓰지 않겠습니다" in last and "공백 포함" not in last:
+            continue
+        essay = last.split("\n\n(공백 포함", 1)[0].strip()
+        first = essay.splitlines()[0].strip() if essay else ""
+        if first:
+            openings.append(first)
+    if len(openings) >= 4 and all(line.startswith("프로젝트 이름은") for line in openings):
+        return ["every draft starts with 프로젝트 이름은"]
+    return []
 
 
 def check_row(row: dict[str, Any]) -> list[str]:
@@ -121,6 +180,7 @@ def main() -> int:
     from coach.readiness import read_jsonl
 
     failures: list[str] = []
+    kept: list[dict[str, Any]] = []
     checked = 0
     for raw_path in args.paths:
         from pathlib import Path
@@ -133,7 +193,9 @@ def main() -> int:
             if row.get("task") == "legacy_draft":
                 continue
             checked += 1
+            kept.append(row)
             failures.extend(check_row(row))
+    failures.extend(check_corpus(kept))
     print(f"checked {checked} behavior rows, failures {len(failures)}")
     for failure in failures[:20]:
         print(failure)

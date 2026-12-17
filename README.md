@@ -83,11 +83,11 @@ python -m coach.readiness --config configs/jaso_coach_runpod.yaml
 
 ```text
 runpod ready: True
-checked 252 behavior rows, failures 0
+checked 253 behavior rows, failures 0
 ready: True
 ```
 
-행 수는 경험 카드가 지금과 같으면 train 222, val 30, incoming 272입니다. `ready: False`이거나 행동 검사 실패가 있으면 학습을 시작하지 않습니다. `train_coach`도 게이트 전에는 모델을 받지 않고 종료 코드 2로 끝납니다.
+현재 카드에서는 train 230, val 23, incoming 272입니다. 성공 기준은 `ready: True`와 행동 검사 실패 0입니다. train 200행과 val 20행은 시작 조건이고, 본학습은 경험 ID로 나눈 데이터로 합니다. `ready: False`이거나 행동 검사 실패가 있으면 학습을 시작하지 않습니다. `train_coach`도 게이트 전에는 모델을 받지 않고 종료 코드 2로 끝납니다.
 
 ## 로컬 GPU로 학습
 

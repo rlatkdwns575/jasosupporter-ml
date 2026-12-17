@@ -3,7 +3,9 @@
 import importlib.util
 from pathlib import Path
 
-from coach.behavior_eval import check_behavior, numbers_in, planted_number
+from collections import defaultdict
+
+from coach.behavior_eval import check_behavior, check_corpus, numbers_in, planted_number
 from coach.contract import MODES, STYLES, build_system
 from coach.from_experiences import build_rows, load_cards
 
@@ -26,9 +28,17 @@ def test_generated_rows_stay_inside_the_card():
     rows = build_rows(load_cards(ROOT / "datasets" / "experiences"))
     assert len(rows) >= 250
     failures = []
+    by_card: dict[str, set[str]] = defaultdict(set)
+    counts: dict[str, int] = defaultdict(int)
     for row in rows:
+        by_card[row["experience_id"]].add(row["split"])
+        counts[row["split"]] += 1
         failures.extend(f"{row['id']}: {error}" for error in check_behavior(row["task"], row["turns"]))
     assert failures == []
+    assert check_corpus(rows) == []
+    assert all(len(splits) == 1 for splits in by_card.values())
+    assert counts["train"] >= 200
+    assert counts["val"] >= 20
 
 
 def test_app_system_prompt_matches_the_training_contract():
