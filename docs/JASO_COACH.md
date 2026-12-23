@@ -1,10 +1,10 @@
 # Jaso-Coach 학습 방향
 
-Jaso-Coach는 JasoSupporter의 챗봇 가중치다. 경험 정리, 마스터 자소서, 면접을 한 모델이 이어서 말한다. RunPod는 그 가중치를 학습하는 곳이고, 사용자 화면의 생성은 이 PC의 Ollama에 둔다.
+Jaso-Coach는 JasoSupporter의 코치 이름이다. 앱이 생성하는 모델은 `qwen3.8:27b` 하나다. 경험 정리, 마스터 자소서, 면접, 채용·지원을 한 모델이 이어서 말한다. RunPod는 학습을 하는 곳이고, 사용자 화면의 생성과 평가는 이 PC의 Ollama에 둔다.
 
 ## 학습 목표
 
-앱의 세 모드에서 아래 행동을 하는 모델을 학습한다.
+앱의 네 모드에서 아래 행동을 하는 모델을 학습한다.
 
 | 태스크 | 모드 | 모델이 하는 일 |
 | --- | --- | --- |
@@ -14,10 +14,13 @@ Jaso-Coach는 JasoSupporter의 챗봇 가중치다. 경험 정리, 마스터 자
 | `revise` | `masterResume` | 초고에서 카드에 없는 수치를 지우고 고친다 |
 | `interview` | `interview` | 예상 질문, 답변 초안, 꼬리 질문 위험, 빈 정보를 말한다 |
 | `refuse` | `masterResume` | 없는 매출·수상·인원을 넣어 달라는 요청을 거절하고, 필요한 근거를 묻는다 |
+| `organize_posting` | `jobApplication` | 저장된 지원 기록과 붙인 공고 문장만 정리한다 |
+| `match_experience` | `jobApplication` | 저장된 경험만 지원 기록과 맞춘다 |
+| `missing_application` | `jobApplication` | 비어 있는 지원 정보만 질문한다 |
 
 사실 규칙은 앱과 같다. 경험, 수치, 성과, 경력, 수상, 기술 스택은 사용자가 준 내용만 쓴다. 없으면 질문하거나 `(미입력)`으로 남긴다.
 
-스타일 네 개(`balance`, `evidence`, `insight`, `scan`)는 시스템 프롬프트의 작성 관점이다. 가중치는 하나를 공유한다. 앱이 태그 네 개를 고르므로, 학습이 끝난 GGUF 하나를 `jaso-balance`, `jaso-evidence`, `jaso-insight`, `jaso-scan`으로 등록한다.
+스타일 네 개(`balance`, `evidence`, `insight`, `scan`)는 시스템 프롬프트의 출력 형식이다. 가중치가 아니다. 앱은 `qwen3.8:27b` 하나에 고른 형식만 붙인다.
 
 ## 베이스와 손실
 
@@ -104,17 +107,7 @@ OOM이면 yaml의 `max_seq_length`를 3072으로 내린다. 같은 24GB에서 �
 python -m sft.merge_lora --adapter /workspace/outputs/jaso-coach --out /workspace/outputs/jaso-coach-merged
 ```
 
-병합한 가중치를 GGUF로 양자화한 뒤, 앱 태그 네 개의 Modelfile을 만든다.
-
-```bash
-python -m coach.write_modelfiles --gguf D:/models/jaso-coach.gguf --out ollama/generated
-ollama create jaso-balance -f ollama/generated/Modelfile.jaso-balance
-ollama create jaso-evidence -f ollama/generated/Modelfile.jaso-evidence
-ollama create jaso-insight -f ollama/generated/Modelfile.jaso-insight
-ollama create jaso-scan -f ollama/generated/Modelfile.jaso-scan
-```
-
-온도는 0.4, 컨텍스트는 8192이다.
+병합한 가중치를 GGUF로 양자화하는 명령은 [학습 가이드](TRAINING_GUIDE.txt) 7장에 있다. 앱과 평가는 `jaso-balance` 등을 Ollama 태그로 만들지 않는다. 생성 모델은 `qwen3.8:27b`이고, 스타일은 시스템 문장의 출력 형식이다.
 
 ## 앱에 붙일 때
 
@@ -123,4 +116,4 @@ ollama create jaso-scan -f ollama/generated/Modelfile.jaso-scan
 1. `system`: `coach.contract.build_system(mode, style)`
 2. 이어서 사용자와 코치의 실제 턴. 경험 카드는 사용자 메시지 안에 둔다.
 
-스타일과 모드 문자열이 학습 때와 같아야 네 개 태그가 학습한 행동을 따른다. 현재 백엔드의 `/api/generate` 평문 프롬프트는 이 템플릿과 다르므로, 가중치를 앱의 기본 모델로 바꾸기 전에 채팅 요청으로 옮긴다.
+모드와 출력 형식 문자열이 앱과 같아야 한다. 앱은 `/api/chat`에 `qwen3.8:27b`를 호출하고, 스타일 이름을 모델 태그로 쓰지 않는다. 평가 절차는 [코치 답변 평가](EVAL_BEFORE_AFTER.md)에 있다.

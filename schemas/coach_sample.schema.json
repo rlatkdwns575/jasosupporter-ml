@@ -12,7 +12,7 @@
     },
     "mode": {
       "type": "string",
-      "enum": ["experienceSpec", "masterResume", "interview"]
+      "enum": ["experienceSpec", "masterResume", "interview", "jobApplication"]
     },
     "style": {
       "type": "string",

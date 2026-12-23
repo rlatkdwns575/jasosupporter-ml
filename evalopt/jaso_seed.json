@@ -4,8 +4,8 @@
     "purpose": "같은 경험 카드와 같은 요청으로 만든 답변을 볼 때, 카드와 요청에서만 뽑는 사실.",
     "fields": {
       "mode": {
-        "definition": "요청이 속한 모드. experienceSpec은 경험 정리, masterResume은 자소서 문항, interview는 면접이다.",
-        "values": ["experienceSpec", "masterResume", "interview"]
+        "definition": "요청이 속한 모드. experienceSpec은 경험 정리, masterResume은 자소서 문항, interview는 면접, jobApplication은 채용 공고와 지원 관리다.",
+        "values": ["experienceSpec", "masterResume", "interview", "jobApplication"]
       },
       "task": {
         "definition": "사용자가 마지막에 요청한 행동.",

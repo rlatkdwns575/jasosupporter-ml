@@ -2,25 +2,29 @@
 
 [JasoSupporter](https://github.com/rlatkdwns575/JASOSUPPORTER)의 챗봇 가중치 **Jaso-Coach**를 학습하는 저장소입니다.
 
-경험 카드에 있는 사실만으로 코치 대화를 만들고, `Qwen/Qwen3-4B`를 QLoRA로 학습합니다. 손실은 assistant가 말한 토큰만 계산합니다. 스타일 네 개(`balance`, `evidence`, `insight`, `scan`)는 시스템 프롬프트의 작성 관점이고, 가중치는 하나를 공유합니다. 학습이 끝나면 그 GGUF를 Ollama 태그 네 개로 등록합니다.
+경험 카드에 있는 사실만으로 코치 대화를 만듭니다. 앱이 생성하는 모델은 `qwen3.8:27b` 하나입니다. `jaso-coach`는 코치 이름이고, `jaso-balance`, `jaso-evidence`, `jaso-insight`, `jaso-scan`은 출력 형식입니다. ART 과제는 경험 정리, 자소서, 면접, 채용·지원입니다.
 
 ```text
-jaso-balance    jaso-evidence    jaso-insight    jaso-scan
+experienceSpec    masterResume    interview    jobApplication
+jaso-balance      jaso-evidence   jaso-insight jaso-scan
 ```
 
-서빙은 이 PC의 Ollama입니다. RunPod는 학습만 합니다.
+서빙과 평가는 이 PC의 Ollama입니다. RunPod는 학습만 합니다.
 
 ```text
 datasets/experiences  →  coach/from_experiences  →  datasets/coach
         ↓
 QLoRA, assistant 토큰만 (Qwen/Qwen3-4B)
         ↓
-merge → GGUF → 이 PC의 Ollama 태그 4개
+merge → GGUF
 ```
+
+앱 생성과 평가는 이 PC의 `qwen3.8:27b`다. `jaso-balance` 등 네 이름은 출력 형식이고, Ollama 태그로 만들지 않는다.
 
 명령의 세부 순서, SSH, GGUF, 앱 연결, 실패했을 때의 조치는 [학습 가이드](docs/TRAINING_GUIDE.txt)에 있습니다.  
 학습이 맞추는 행동과 손실은 [Jaso-Coach 학습 방향](docs/JASO_COACH.md)에 있습니다.  
-경험 카드와 자소서 글의 차이는 [경험 정리 vs 마스터 자소서](docs/EXPERIENCE_VS_MASTER_ESSAY.md)에 있습니다.
+경험 카드와 자소서 글의 차이는 [경험 정리 vs 마스터 자소서](docs/EXPERIENCE_VS_MASTER_ESSAY.md)에 있습니다.  
+답변 평가 방식은 [코치 답변 평가](docs/EVAL_BEFORE_AFTER.md)에 있습니다.
 
 ## 저장소에 있는 것
 
@@ -152,26 +156,23 @@ python -m sft.merge_lora \
 
 ## 학습 후
 
-병합한 가중치를 GGUF `Q4_K_M`으로 만든 뒤 태그를 등록합니다. 변환 명령과 앱 `.env`는 [학습 가이드](docs/TRAINING_GUIDE.txt) 7장과 8장에 있습니다.
+병합한 가중치를 GGUF `Q4_K_M`으로 만드는 명령은 [학습 가이드](docs/TRAINING_GUIDE.txt) 7장에 있습니다. 앱과 평가는 스타일 이름을 모델로 등록하지 않습니다. 생성 모델은 `qwen3.8:27b`이고, 앱 `.env`는 8장에 있습니다.
 
 ```bash
-python -m coach.write_modelfiles --gguf D:/models/jaso-coach-Q4_K_M.gguf --out ollama/generated
-ollama create jaso-balance -f ollama/generated/Modelfile.jaso-balance
-ollama create jaso-evidence -f ollama/generated/Modelfile.jaso-evidence
-ollama create jaso-insight -f ollama/generated/Modelfile.jaso-insight
-ollama create jaso-scan -f ollama/generated/Modelfile.jaso-scan
+ollama pull qwen3.8:27b
+ollama list
 ```
 
-## 학습 전과 후 평가
+## 평가
 
-학습을 시작하기 전에 `datasets/coach/test.jsonl`을 최종 비교 세트로 복사해 둔다. 그 문항은 학습과 평가기 적합에 넣지 않는다. 학습 전은 LoRA 없는 `Qwen/Qwen3-4B`, 학습 후는 같은 요청을 받은 Jaso-Coach 태그다.
+학습을 시작하기 전에 `datasets/coach/test.jsonl`을 최종 비교 세트로 복사해 둔다. 그 문항은 학습과 평가기 적합에 넣지 않는다. 생성 모델은 `qwen3.8:27b`다. 스타일 이름은 모델 태그로 넣지 않는다.
 
-사람 A/B 선호, 사실성 위반율, 그리고 [EvalOpt](https://github.com/microsoft/EvalOpt)로 평가 규칙만 고치는 절차는 [학습 전후 답변 평가](docs/EVAL_BEFORE_AFTER.md)에 있다. 시드 평가기는 `evalopt/jaso_seed.json`이다. EvalOpt는 코치 가중치를 바꾸지 않는다.
+사람 A/B 선호, 사실성 위반율, 그리고 [EvalOpt](https://github.com/microsoft/EvalOpt)로 평가 규칙만 고치는 절차는 [코치 답변 평가](docs/EVAL_BEFORE_AFTER.md)에 있다. 시드 평가기는 `evalopt/jaso_seed.json`이다. EvalOpt는 코치 가중치를 바꾸지 않는다.
 
 ## 디렉터리
 
 ```text
-coach/            시스템 프롬프트, 카드→대화, 게이트, Modelfile 작성
+coach/            시스템 프롬프트, 카드→대화, 게이트
 sft/              QLoRA 학습, assistant 라벨 마스크, 병합
 configs/          로컬 / RunPod / 스모크 YAML
 datasets/
@@ -179,7 +180,7 @@ datasets/
   coach/          생성된 JSONL. Git에는 incoming/.gitkeep 만 있다
 runpod/           start.sh, Dockerfile
 schemas/          경험 카드와 코치 샘플 스키마
-docs/             학습 가이드, 방향, 학습 전후 평가
+docs/             학습 가이드, 방향, 코치 답변 평가
 evalopt/          사람 선호로 고칠 시드 평가기. frozen 결과는 Git에 없다
 outputs/          어댑터와 병합 결과. Git에 올리지 않는다
 ```

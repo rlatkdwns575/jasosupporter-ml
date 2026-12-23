@@ -30,14 +30,11 @@ GitHub에 없는 것. 받은 다음에 명령으로 만든다.
   datasets/coach/*.jsonl
   Hugging Face에서 받는 Qwen/Qwen3-4B
   outputs/ 안의 LoRA 어댑터
-  GGUF와 Ollama 태그
+  GGUF
 
-학습이 끝나면 Ollama 태그는 네 개다. 가중치는 하나다.
-
-  jaso-balance
-  jaso-evidence
-  jaso-insight
-  jaso-scan
+앱 생성과 평가는 이 PC의 qwen3.8:27b 하나다.
+jaso-balance, jaso-evidence, jaso-insight, jaso-scan 은 출력 형식이다.
+스타일 이름을 Ollama 태그로 만들지 않는다.
 
 베이스 모델은 Qwen/Qwen3-4B 다. 본학습은 2 epoch, 시퀀스 4096, 배치 1, gradient accumulation 16 이다.
 24GB GPU 한 장을 기준으로 한다. RTX 4090 24GB 또는 L4 24GB.
@@ -501,48 +498,41 @@ Ollama는 GGUF를 읽는다. 병합된 Hugging Face 폴더를 그대로 create �
 
       dir D:\models\jaso-coach-Q4_K_M.gguf
 
-7.2. Ollama Modelfile 네 개를 만든다.
-      jasosupporter-ml 저장소 루트, 가상환경에서 실행한다.
-      --gguf 경로는 7.1에서 만든 파일의 실제 경로다.
+7.2. 앱과 평가가 쓰는 모델.
 
-      python -m coach.write_modelfiles --gguf D:/models/jaso-coach-Q4_K_M.gguf --out ollama/generated
+      앱 생성과 평가는 qwen3.8:27b 하나다.
+      jaso-balance, jaso-evidence, jaso-insight, jaso-scan 은 출력 형식이다.
+      스타일 이름으로 ollama create 를 하지 않는다.
 
-      네 줄이 출력된다. 그 명령을 순서대로 실행한다.
-
-      ollama create jaso-balance -f ollama/generated/Modelfile.jaso-balance
-      ollama create jaso-evidence -f ollama/generated/Modelfile.jaso-evidence
-      ollama create jaso-insight -f ollama/generated/Modelfile.jaso-insight
-      ollama create jaso-scan -f ollama/generated/Modelfile.jaso-scan
-
-7.3. 등록 확인.
-
+      ollama pull qwen3.8:27b
       ollama list
 
-      네 태그가 보여야 한다. 한 개만 시험한다.
+      qwen3.8:27b 가 보여야 한다. 한 턴만 시험한다.
 
-      ollama run jaso-balance "경험 카드에 없는 매출은 넣지 말고, 그렇게 말하세요."
+      ollama run qwen3.8:27b "경험 카드에 없는 매출은 넣지 말고, 그렇게 말하세요."
 
       답은 한국어여야 하고, 카드에 없는 금액을 만들어 넣으면 안 된다.
       종료는 /bye 또는 Ctrl+D.
 
 
-8. 앱이 이 태그를 쓰게 하기
+8. 앱이 이 모델을 쓰게 하기
 --------------------------
 
-JasoSupporter 백엔드의 .env 에서 허용 목록에 네 태그가 있어야 한다.
-기본값은 jaso-coach 한 개라서, 그대로 두면 새 태그를 거절할 수 있다.
+JasoSupporter 백엔드의 .env 에서 허용 목록은 qwen3.8:27b 하나다.
+스타일 이름은 허용 목록에 넣지 않는다.
 
 파일: JASOSUPPORTER/backend/.env
 
     LLM_PROVIDER=ollama
     OLLAMA_BASE_URL=http://127.0.0.1:11434
-    OLLAMA_MODEL=jaso-balance
-    OLLAMA_ALLOWED_MODELS=jaso-balance,jaso-evidence,jaso-insight,jaso-scan
+    OLLAMA_MODEL=qwen3.8:27b
+    OLLAMA_ALLOWED_MODELS=qwen3.8:27b
     OLLAMA_TIMEOUT_SEC=300
 
 Ollama가 11434가 아닌 포트에서 떠 있으면 OLLAMA_BASE_URL만 그 포트로 바꾼다.
-백엔드를 다시 시작한 뒤 앱에서 스타일을 골라 한 턴을 보낸다.
+백엔드를 다시 시작한 뒤 앱에서 출력 형식을 골라 한 턴을 보낸다.
 앱은 /chat/prompt 가 messages를 주면 Ollama /api/chat 으로 보내고, 시스템 문장은 학습 때와 같은 build_system 이다.
+호출 모델은 qwen3.8:27b 다. 스타일을 바꿔도 다른 모델을 호출하지 않는다.
 
 
 9. 막혔을 때
@@ -569,9 +559,9 @@ Adapter saved 전에 팟이 끊김
     Volume disk를 유지한 Stop 상태면 Start 후 /workspace/jasosupporter-ml 에서 다시 실행한다.
     Terminate 한 뒤에는 저장소와 캐시가 없으므로 6.5부터 다시 한다.
 
-ollama create 가 모델을 못 찾음
-    Modelfile 첫 줄의 FROM 경로가 7.1의 gguf 파일과 같은지 연다.
-    경로는 슬래시로 적혀 있다. 파일을 옮겼으면 write_modelfiles 를 새 경로로 다시 실행한다.
+ollama list 에 qwen3.8:27b 가 없음
+    ollama pull qwen3.8:27b 를 다시 실행한다.
+    모델 파일은 이 저장소에 두지 않는다. 다른 모델로 대신 생성하지 않는다.
 
 학습한 말투와 앱 답변이 다름
     앱이 /api/generate 와 짧은 시스템 문장으로 보내고 있는지 본다.
@@ -598,5 +588,6 @@ Windows PowerShell
     Copy-Item datasets\coach\test.jsonl evalopt\frozen\test.jsonl
 
 그 다음 5장 또는 6장으로 학습한다.
-학습 전 답은 LoRA 없는 Qwen/Qwen3-4B, 학습 후 답은 같은 시스템 문장과 같은 사용자 요청을 받은 jaso- 태그다.
+평가 생성 모델은 qwen3.8:27b 다. 스타일 이름은 모델 태그로 넣지 않는다.
 사람 비교와 EvalOpt는 가중치를 바꾸지 않는다. 사실성 위반은 선호 점수와 따로 센다.
+자세한 절차는 docs/EVAL_BEFORE_AFTER.md 에 있다.
