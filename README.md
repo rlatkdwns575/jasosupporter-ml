@@ -14,12 +14,12 @@ jaso-balance      jaso-evidence   jaso-insight jaso-scan
 ```text
 datasets/experiences  →  coach/from_experiences  →  datasets/coach
         ↓
-QLoRA, assistant 토큰만 (Qwen/Qwen3-4B)
+QLoRA, assistant 토큰만 (Qwen/Qwen3.8-27B)
         ↓
 merge → GGUF
 ```
 
-앱 생성과 평가는 이 PC의 `qwen3.8:27b`다. `jaso-balance` 등 네 이름은 출력 형식이고, Ollama 태그로 만들지 않는다.
+앱 생성과 평가는 이 PC의 순정 `qwen3.8:27b`다. 이 저장소에는 아직 27B 어댑터가 없고, 앱도 학습 태그를 호출하지 않는다. 학습본이 생기면 `jaso-coach-27b`로 따로 등록한다. `jaso-balance` 등 네 이름은 출력 형식이고, Ollama 태그로 만들지 않는다.
 
 명령의 세부 순서, SSH, GGUF, 앱 연결, 실패했을 때의 조치는 [학습 가이드](docs/TRAINING_GUIDE.txt)에 있습니다.  
 학습이 맞추는 행동과 손실은 [Jaso-Coach 학습 방향](docs/JASO_COACH.md)에 있습니다.  
@@ -31,6 +31,7 @@ merge → GGUF
 | 포함 | 경로 |
 | --- | --- |
 | 경험 카드 | `datasets/experiences/` |
+| 지원 기록 fixture | `datasets/applications/` |
 | 대화 생성·계약·게이트 | `coach/` |
 | 로컬 GPU 학습 설정 | `configs/jaso_coach_local.yaml` |
 | RunPod 본학습 설정 | `configs/jaso_coach_runpod.yaml` |
@@ -38,7 +39,7 @@ merge → GGUF
 
 JSONL, Hugging Face 베이스, LoRA 어댑터, GGUF는 Git에 없습니다. 아래 명령으로 만듭니다.
 
-본학습은 24GB GPU 한 장(RTX 4090 또는 L4) 기준입니다. 2 epoch, 시퀀스 4096, 배치 1, gradient accumulation 16입니다. Windows에는 `bitsandbytes`가 없어서 4bit 대신 fp16/bf16 LoRA로 내려가고, VRAM을 더 씁니다. GPU가 없거나 16GB보다 작으면 데이터 확인까지만 하고 RunPod에서 학습합니다.
+본학습 베이스는 `Qwen/Qwen3.8-27B`이고, 24GB GPU 한 장(RTX 4090) 4bit QLoRA 기준입니다. 2 epoch, 시퀀스 4096, 배치 1, gradient accumulation 16입니다. Windows에는 `bitsandbytes`가 없어서 27B bf16 LoRA를 이 PC에서 학습하지 않습니다. GPU가 없거나 Windows이면 데이터 확인까지만 하고 RunPod에서 학습합니다.
 
 ## 받기
 
@@ -87,15 +88,15 @@ python -m coach.readiness --config configs/jaso_coach_runpod.yaml
 
 ```text
 runpod ready: True
-checked 253 behavior rows, failures 0
+checked 303 behavior rows, failures 0
 ready: True
 ```
 
-현재 카드에서는 train 230, val 23, incoming 272입니다. 성공 기준은 `ready: True`와 행동 검사 실패 0입니다. train 200행과 val 20행은 시작 조건이고, 본학습은 경험 ID로 나눈 데이터로 합니다. `ready: False`이거나 행동 검사 실패가 있으면 학습을 시작하지 않습니다. `train_coach`도 게이트 전에는 모델을 받지 않고 종료 코드 2로 끝납니다.
+현재 카드와 지원 기록에서는 train 278, val 25, incoming 332입니다. 성공 기준은 `ready: True`와 행동 검사 실패 0입니다. train 200행과 val 20행은 시작 조건이고, 본학습은 경험 ID로 나눈 데이터로 합니다. `ready: False`이거나 행동 검사 실패가 있으면 학습을 시작하지 않습니다. `train_coach`도 게이트 전에는 모델을 받지 않고 종료 코드 2로 끝납니다.
 
 ## 로컬 GPU로 학습
 
-`nvidia-smi`에서 VRAM이 24GB 근처일 때입니다. 캐시 위치를 정한 뒤 로컬 설정을 씁니다. RunPod용 YAML의 출력 경로는 `/workspace`라서 이 PC에서는 쓰지 않습니다.
+27B 본학습은 Windows에서 하지 않습니다. `nvidia-smi`에서 VRAM이 24GB 근처이고 bitsandbytes 4bit QLoRA가 될 때만 로컬 설정을 씁니다. RunPod용 YAML의 출력 경로는 `/workspace`라서 이 PC에서는 쓰지 않습니다.
 
 Windows PowerShell:
 
@@ -119,7 +120,7 @@ python -m sft.train_coach --config configs/jaso_coach_local.yaml
 
 ## RunPod로 학습
 
-1. [RunPod](https://www.runpod.io)에서 RTX 4090 24GB 또는 L4 24GB 팟을 엽니다.
+1. [RunPod](https://www.runpod.io)에서 RTX 4090 24GB 팟을 엽니다.
 2. 템플릿은 Runpod PyTorch, 또는 이미지 `pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime`을 고릅니다.
 3. Container disk와 `/workspace` Volume disk를 각각 40GB 이상으로 두고, SSH를 켭니다. 시작 명령은 비웁니다.
 4. 팟 안에서 저장소를 받고 학습합니다.
@@ -165,9 +166,9 @@ ollama list
 
 ## 평가
 
-학습을 시작하기 전에 `datasets/coach/test.jsonl`을 최종 비교 세트로 복사해 둔다. 그 문항은 학습과 평가기 적합에 넣지 않는다. 생성 모델은 `qwen3.8:27b`다. 스타일 이름은 모델 태그로 넣지 않는다.
+학습을 시작하기 전에 `datasets/coach/test.jsonl`을 최종 비교 세트로 복사해 둔다. 그 문항은 학습과 평가기 적합에 넣지 않는다. 생성 모델은 순정 `qwen3.8:27b`다. 스타일 이름은 모델 태그로 넣지 않는다.
 
-사람 A/B 선호, 사실성 위반율, 그리고 [EvalOpt](https://github.com/microsoft/EvalOpt)로 평가 규칙만 고치는 절차는 [코치 답변 평가](docs/EVAL_BEFORE_AFTER.md)에 있다. 시드 평가기는 `evalopt/jaso_seed.json`이다. EvalOpt는 코치 가중치를 바꾸지 않는다.
+평가는 실험 1 학습 효과, 실험 2 하네스 효과, 실험 3 평가기 일치율로 나눈다. 절차는 [코치 답변 평가](docs/EVAL_BEFORE_AFTER.md)에 있다. 시드 평가기는 `evalopt/jaso_seed.json`이다. EvalOpt는 코치 가중치를 바꾸지 않는다. 아직 재지 않은 수치는 적지 않는다.
 
 ## 디렉터리
 
@@ -177,6 +178,7 @@ sft/              QLoRA 학습, assistant 라벨 마스크, 병합
 configs/          로컬 / RunPod / 스모크 YAML
 datasets/
   experiences/    학습 사실의 원본 카드
+  applications/   채용·지원 학습용 지원 기록 fixture
   coach/          생성된 JSONL. Git에는 incoming/.gitkeep 만 있다
 runpod/           start.sh, Dockerfile
 schemas/          경험 카드와 코치 샘플 스키마

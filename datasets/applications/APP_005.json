@@ -1,0 +1,14 @@
+{
+  "id": "APP_005",
+  "companyName": "지원기록 기업 05",
+  "position": "QA",
+  "status": "면접",
+  "jobPostingUrl": "",
+  "deadline": "2026-05-02",
+  "notes": "자격요건은 메모에만 있음. 자격요건: 테스트 경험",
+  "linkedExperienceIds": [
+    "EXP_050"
+  ],
+  "submittedEssayVersionIds": [],
+  "linkedInterviewAnswerIds": []
+}

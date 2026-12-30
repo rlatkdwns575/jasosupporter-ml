@@ -1,0 +1,14 @@
+{
+  "id": "APP_001",
+  "companyName": "지원기록 기업 01",
+  "position": "데이터 분석",
+  "status": "준비중",
+  "jobPostingUrl": "",
+  "deadline": "2026-03-15",
+  "notes": "카드 EXP_001만 연결",
+  "linkedExperienceIds": [
+    "EXP_001"
+  ],
+  "submittedEssayVersionIds": [],
+  "linkedInterviewAnswerIds": []
+}

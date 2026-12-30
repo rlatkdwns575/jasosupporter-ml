@@ -1,0 +1,14 @@
+{
+  "id": "APP_007",
+  "companyName": "",
+  "position": "프론트엔드",
+  "status": "준비중",
+  "jobPostingUrl": "",
+  "deadline": null,
+  "notes": "회사와 마감 미입력",
+  "linkedExperienceIds": [
+    "EXP_100"
+  ],
+  "submittedEssayVersionIds": [],
+  "linkedInterviewAnswerIds": []
+}

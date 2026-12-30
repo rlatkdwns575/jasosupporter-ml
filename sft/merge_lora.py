@@ -47,7 +47,8 @@ def main() -> int:
     try:
         import torch
         from peft import PeftModel
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+        from transformers import AutoTokenizer
+        from sft.train_coach import load_pretrained_model
     except ImportError as exc:
         print(f"의존성 누락: {exc}")
         return 1
@@ -62,9 +63,9 @@ def main() -> int:
     if torch.cuda.is_available():
         load_kwargs["device_map"] = "auto"
     try:
-        base = AutoModelForCausalLM.from_pretrained(base_name, dtype=dtype, **load_kwargs)
+        base = load_pretrained_model(base_name, {"dtype": dtype, **load_kwargs})
     except TypeError:
-        base = AutoModelForCausalLM.from_pretrained(base_name, torch_dtype=dtype, **load_kwargs)
+        base = load_pretrained_model(base_name, {"torch_dtype": dtype, **load_kwargs})
     print(f"Loading adapter {adapter} …")
     model = PeftModel.from_pretrained(base, str(adapter))
     print("Merging …")

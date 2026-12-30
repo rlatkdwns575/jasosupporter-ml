@@ -24,7 +24,7 @@ Jaso-Coach는 JasoSupporter의 코치 이름이다. 앱이 생성하는 모델�
 
 ## 베이스와 손실
 
-베이스는 `Qwen/Qwen3-4B`다. QLoRA rank 16, 학습률 `1e-4`, 2 epoch. 시퀀스는 4096, 배치 1, gradient accumulation 16이라 유효 배치는 16이다. 24GB GPU(RTX 4090 또는 L4)에 맞춘 설정은 `configs/jaso_coach_runpod.yaml`이다.
+베이스는 앱과 같은 `Qwen/Qwen3.8-27B`다. QLoRA rank 16, 학습률 `1e-4`, 2 epoch. 시퀀스는 4096, 배치 1, gradient accumulation 16이라 유효 배치는 16이다. 24GB GPU(RTX 4090) 4bit QLoRA에 맞춘 설정은 `configs/jaso_coach_runpod.yaml`이다. 지금 앱이 호출하는 모델은 순정 `qwen3.8:27b`이고, 27B 어댑터는 아직 없다.
 
 손실은 assistant가 말한 토큰만 계산한다. 시스템 프롬프트와 사용자 카드를 따라 적는 데 용량을 쓰지 않는다. Qwen3 템플릿은 `enable_thinking=false`로 렌더한다. `<|im_start|>assistant` 헤더는 생성 프롬프트가 이미 붙이므로 마스킹하고, 본문과 `<|im_end|>`는 학습한다.
 
@@ -60,7 +60,7 @@ python -m coach.build_dataset
 python -m coach.behavior_eval
 ```
 
-`from_experiences`는 카드에 있는 문장만 옮긴다. 문항마다 상황, 행동, 결과의 순서가 다르고, 스타일마다 목록·수치·판단의 위치가 다르다. 카드가 짧은데 500~700자를 요구하면 초안을 쓰지 않고, 비어 있는 칸만 묻는다. 없는 매출, 수상, 인원, 기간, 기술은 그 카드에 없는 항목만 사용자 요청에 넣고, 답변에는 남기지 않는다. 팟의 `runpod/start.sh`도 학습 전에 이 조립을 다시 실행한다.
+`from_experiences`는 카드와 `datasets/applications/`의 지원 기록에 있는 문장만 옮긴다. 채용·지원 행은 `organize_posting`, `match_experience`, `missing_application`이다. 문항마다 상황, 행동, 결과의 순서가 다르고, 스타일마다 목록·수치·판단의 위치가 다르다. 카드가 짧은데 500~700자를 요구하면 초안을 쓰지 않고, 비어 있는 칸만 묻는다. 없는 매출, 수상, 인원, 기간, 기술은 그 카드에 없는 항목만 사용자 요청에 넣고, 답변에는 남기지 않는다. 팟의 `runpod/start.sh`도 학습 전에 이 조립을 다시 실행한다.
 
 예전 단일 턴 초안은 이 저장소에 넣지 않는다. `datasets/sft`를 나중에 두면 빌더가 깨진 단위와 반복 문단을 빼고 `legacy_draft`로만 갈라 둔다. 본학습 설정의 `include_legacy`는 false다.
 
@@ -70,7 +70,7 @@ python -m coach.behavior_eval
 | --- | ---: | ---: |
 | train | 200행 이상 | |
 | val | 20행 이상 | |
-| 행동 태스크 | 학습 행의 35% 이상 | draft 35, revise 20, clarify 15, interview 15, organize 10, refuse 5 |
+| 행동 태스크 | 학습 행의 35% 이상 | draft 35, revise 20, clarify 15, interview 15, organize 10, refuse 5, 채용·지원 행 포함 |
 
 200행과 20행은 시작 조건이다. 본학습은 경험 ID로 나눈 분할과, 문항·스타일·빈칸마다 다른 답변 틀로 만든 데이터로 한다. 같은 문장 틀로 행만 늘린 학습의 어댑터는 파이프라인 확인용이다. 앱에 넣는 어댑터는 이 데이터를 다시 만든 뒤의 학습이다.
 
@@ -89,7 +89,7 @@ python -m sft.train_coach --config configs/jaso_coach_runpod.yaml
 
 ## RunPod
 
-1. RTX 4090 24GB 또는 L4 24GB 팟을 연다. 컨테이너 디스크와 `/workspace` 볼륨은 각각 40GB 이상.
+1. RTX 4090 24GB 팟을 연다. 컨테이너 디스크와 `/workspace` 볼륨은 각각 40GB 이상.
 2. 이 저장소를 팟에 두고 루트에서 `bash runpod/start.sh`를 실행한다. 의존성이 없으면 `requirements-runpod.txt`를 먼저 설치한다.
 3. Hugging Face 캐시는 `/workspace/hf-cache`, 어댑터는 `/workspace/outputs/jaso-coach`에 남는다.
 4. 종료 코드 2면 경험 카드가 부족해 게이트가 닫힌 것이다. 팟을 끄고 원인을 확인한다.
@@ -97,7 +97,7 @@ python -m sft.train_coach --config configs/jaso_coach_runpod.yaml
 
 이미지로 올릴 때는 `runpod/Dockerfile`을 쓴다. 베이스는 `pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime`이고, 코드는 `/app`, 캐시와 출력은 `/workspace`다.
 
-OOM이면 yaml의 `max_seq_length`를 3072으로 내린다. 같은 24GB에서 베이스만 `Qwen/Qwen3-8B`로 바꿀 수 있다. 4B 수백 행·2 epoch는 한 시간 안에 끝나는 분량이다. 학습 프로세스가 끝나면 팟을 끈다.
+OOM이면 yaml의 `max_seq_length`를 3072으로 내린다. 베이스를 4B나 8B로 내려 앱 추론 모델과 어긋나게 하지 않는다. 학습 프로세스가 끝나면 팟을 끈다.
 
 ## 학습 후 이 PC로 가져오기
 
@@ -107,7 +107,7 @@ OOM이면 yaml의 `max_seq_length`를 3072으로 내린다. 같은 24GB에서 �
 python -m sft.merge_lora --adapter /workspace/outputs/jaso-coach --out /workspace/outputs/jaso-coach-merged
 ```
 
-병합한 가중치를 GGUF로 양자화하는 명령은 [학습 가이드](TRAINING_GUIDE.txt) 7장에 있다. 앱과 평가는 `jaso-balance` 등을 Ollama 태그로 만들지 않는다. 생성 모델은 `qwen3.8:27b`이고, 스타일은 시스템 문장의 출력 형식이다.
+병합한 가중치를 GGUF로 양자화하는 명령은 [학습 가이드](TRAINING_GUIDE.txt) 7장에 있다. 앱과 평가는 `jaso-balance` 등을 Ollama 태그로 만들지 않는다. 지금 생성 모델은 순정 `qwen3.8:27b`이고, 스타일은 시스템 문장의 출력 형식이다. 학습본이 생기면 `jaso-coach-27b`로 따로 등록하고, 그 전에는 앱 호출 이름을 바꾸지 않는다.
 
 ## 앱에 붙일 때
 

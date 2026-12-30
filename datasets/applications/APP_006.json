@@ -1,0 +1,14 @@
+{
+  "id": "APP_006",
+  "companyName": "지원기록 기업 06",
+  "position": "데이터 엔지니어",
+  "status": "준비중",
+  "jobPostingUrl": "",
+  "deadline": "2026-05-18",
+  "notes": "카드 EXP_080만 연결",
+  "linkedExperienceIds": [
+    "EXP_080"
+  ],
+  "submittedEssayVersionIds": [],
+  "linkedInterviewAnswerIds": []
+}

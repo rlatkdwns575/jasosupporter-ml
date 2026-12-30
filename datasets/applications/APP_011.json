@@ -1,0 +1,14 @@
+{
+  "id": "APP_011",
+  "companyName": "지원기록 기업 11",
+  "position": "프로젝트 매니저",
+  "status": "준비중",
+  "jobPostingUrl": "",
+  "deadline": "2026-07-08",
+  "notes": "카드 EXP_140만 연결",
+  "linkedExperienceIds": [
+    "EXP_140"
+  ],
+  "submittedEssayVersionIds": [],
+  "linkedInterviewAnswerIds": []
+}

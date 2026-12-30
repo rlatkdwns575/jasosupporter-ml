@@ -16,6 +16,7 @@ clone 한 폴더 안에 아래가 있어야 이 문서의 다음 단계가 맞�
 
   coach/
   datasets/experiences/
+  datasets/applications/
   configs/jaso_coach_runpod.yaml
   configs/jaso_coach_local.yaml
   runpod/start.sh
@@ -24,20 +25,21 @@ clone 한 폴더 안에 아래가 있어야 이 문서의 다음 단계가 맞�
 아직 push하지 않은 작업 폴더가 있으면 clone 대신 그 폴더에서 같은 명령을 실행한다.
 
 GitHub에 있는 것
-  경험 카드(datasets/experiences/*.json), 대화 생성 코드, 학습 스크립트, 설정 YAML.
+  경험 카드(datasets/experiences/*.json), 지원 기록 fixture(datasets/applications/*.json), 대화 생성 코드, 학습 스크립트, 설정 YAML.
 
 GitHub에 없는 것. 받은 다음에 명령으로 만든다.
   datasets/coach/*.jsonl
-  Hugging Face에서 받는 Qwen/Qwen3-4B
+  Hugging Face에서 받는 Qwen/Qwen3.8-27B
   outputs/ 안의 LoRA 어댑터
   GGUF
 
-앱 생성과 평가는 이 PC의 qwen3.8:27b 하나다.
+앱 생성과 평가는 이 PC의 순정 qwen3.8:27b 하나다.
+이 저장소에는 아직 27B 어댑터가 없다. 학습본이 생기면 jaso-coach-27b 로 따로 등록한다.
 jaso-balance, jaso-evidence, jaso-insight, jaso-scan 은 출력 형식이다.
 스타일 이름을 Ollama 태그로 만들지 않는다.
 
-베이스 모델은 Qwen/Qwen3-4B 다. 본학습은 2 epoch, 시퀀스 4096, 배치 1, gradient accumulation 16 이다.
-24GB GPU 한 장을 기준으로 한다. RTX 4090 24GB 또는 L4 24GB.
+베이스 모델은 Qwen/Qwen3.8-27B 다. 본학습은 2 epoch, 시퀀스 4096, 배치 1, gradient accumulation 16 이다.
+24GB GPU 한 장을 기준으로 한다. RTX 4090 24GB.
 
 
 1. 시작 전에 확인할 것
@@ -73,7 +75,7 @@ jaso-balance, jaso-evidence, jaso-insight, jaso-scan 은 출력 형식이다.
     Windows에는 bitsandbytes가 없어서 4bit QLoRA가 아니라 fp16/bf16 LoRA로 학습한다.
     그래서 같은 모델도 RunPod보다 VRAM을 더 쓴다.
 
-1.6. Hugging Face 계정 토큰은 Qwen/Qwen3-4B 가 공개 모델이면 필요 없다.
+1.6. Hugging Face 계정 토큰은 Qwen/Qwen3.8-27B 가 공개 모델이면 필요 없다.
     다운로드가 401 또는 403이면 https://huggingface.co/settings/tokens 에서 Read 토큰을 만들고:
 
     huggingface-cli login
@@ -157,7 +159,7 @@ jaso-balance, jaso-evidence, jaso-insight, jaso-scan 은 출력 형식이다.
     python -c "import torch; print(torch.__version__); print('cuda', torch.cuda.is_available())"
 
     마지막 줄이 cuda True 여야 5장 학습이 GPU에서 돈다.
-    cuda False 이면 4장까지만 하고 6장으로 간다. CPU로 4B 모델을 학습하지 않는다.
+    cuda False 이면 4장까지만 하고 6장으로 간다. CPU로 27B 모델을 학습하지 않는다.
 
 
 3. 학습 데이터 만들기
@@ -199,7 +201,7 @@ JSONL은 GitHub에 없다. 경험 카드에서 다시 만든다. 카드에 없�
 
     현재 데이터에서는 마지막 줄이 이 형태다.
 
-    checked 253 behavior rows, failures 0
+    checked 303 behavior rows, failures 0
 
     성공 기준은 failures 0 이다. 검사한 행 수는 현재 데이터의 예다.
     failures 가 0이 아니면 그 위에 찍힌 id와 이유를 고친 뒤 3.1부터 다시 한다.
@@ -265,7 +267,8 @@ JSONL은 GitHub에 없다. 경험 카드에서 다시 만든다. 카드에 없�
 
      python -m sft.train_coach --config configs/jaso_coach_local.yaml
 
-     처음에 Qwen/Qwen3-4B 를 HF_HOME 으로 받는다. 수 GB이고 한 번만 받으면 된다.
+     처음에 Qwen/Qwen3.8-27B 를 HF_HOME 으로 받는다. 수십 GB이고 한 번만 받으면 된다.
+     Windows 에서는 27B bf16 LoRA 를 학습하지 않는다. 데이터 확인만 하고 6장으로 간다.
      로그에 다음 중 하나가 보여야 GPU 학습이다.
 
      Using 4-bit QLoRA (bitsandbytes).
@@ -324,7 +327,6 @@ JSONL은 GitHub에 없다. 경험 카드에서 다시 만든다. 카드에 없�
      GPU는 한 장만 고른다.
 
      NVIDIA GeForce RTX 4090 24GB
-     또는 NVIDIA L4 24GB
 
      템플릿 검색에는 Runpod PyTorch를 고른다. SSH가 이미 열려 있는 공식 템플릿이다.
      이미지로 직접 지정할 때는 이 이미지를 쓴다. 이 저장소의 requirements-runpod.txt 가 이 torch를 기준으로 한다.
@@ -412,7 +414,7 @@ JSONL은 GitHub에 없다. 경험 카드에서 다시 만든다. 카드에 없�
      python -m sft.merge_lora --adapter /workspace/outputs/jaso-coach --out /workspace/outputs/jaso-coach-merged
 
      끝나면 /workspace/outputs/jaso-coach-merged/config.json 이 있어야 한다.
-     로그에 base from adapter: Qwen/Qwen3-4B 가 보여야 한다. 다른 베이스 이름이면 멈추고 어댑터를 확인한다.
+     로그에 base from adapter: Qwen/Qwen3.8-27B 가 보여야 한다. 다른 베이스 이름이면 멈추고 어댑터를 확인한다.
 
 6.8. 메모리 부족으로 죽었을 때
      로그에 CUDA out of memory 가 있으면 팟은 그대로 두고 설정만 내린다.
@@ -588,6 +590,8 @@ Windows PowerShell
     Copy-Item datasets\coach\test.jsonl evalopt\frozen\test.jsonl
 
 그 다음 5장 또는 6장으로 학습한다.
-평가 생성 모델은 qwen3.8:27b 다. 스타일 이름은 모델 태그로 넣지 않는다.
+평가는 실험 1 학습 효과, 실험 2 하네스 효과, 실험 3 평가기 일치율로 나눈다.
+평가 생성 모델은 순정 qwen3.8:27b 다. 스타일 이름은 모델 태그로 넣지 않는다.
+27B 어댑터가 생기기 전에는 실험 1의 수치를 적지 않는다.
 사람 비교와 EvalOpt는 가중치를 바꾸지 않는다. 사실성 위반은 선호 점수와 따로 센다.
 자세한 절차는 docs/EVAL_BEFORE_AFTER.md 에 있다.

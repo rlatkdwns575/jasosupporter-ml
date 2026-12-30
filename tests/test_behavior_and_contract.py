@@ -7,7 +7,7 @@ from collections import defaultdict
 
 from coach.behavior_eval import check_behavior, check_corpus, numbers_in, planted_number
 from coach.contract import MODES, STYLES, build_system
-from coach.from_experiences import build_rows, load_cards
+from coach.from_experiences import build_rows, load_applications, load_cards
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,8 +25,13 @@ def test_planted_amount_is_the_one_added_after_the_card():
 
 
 def test_generated_rows_stay_inside_the_card():
-    rows = build_rows(load_cards(ROOT / "datasets" / "experiences"))
+    rows = build_rows(
+        load_cards(ROOT / "datasets" / "experiences"),
+        load_applications(ROOT / "datasets" / "applications"),
+    )
     assert len(rows) >= 250
+    assert any(row["mode"] == "jobApplication" for row in rows)
+    assert {row["task"] for row in rows} >= {"organize_posting", "match_experience", "missing_application"}
     failures = []
     by_card: dict[str, set[str]] = defaultdict(set)
     counts: dict[str, int] = defaultdict(int)

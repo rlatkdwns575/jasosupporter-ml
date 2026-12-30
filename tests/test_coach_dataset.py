@@ -32,7 +32,7 @@ def test_seed_lengths_and_system_contract():
 
 def test_runpod_config_keeps_the_data_gate():
     cfg = yaml.safe_load((ROOT / "configs" / "jaso_coach_runpod.yaml").read_text(encoding="utf-8"))
-    assert cfg["base_model"] == "Qwen/Qwen3-4B"
+    assert cfg["base_model"] == "Qwen/Qwen3.8-27B"
     assert cfg["include_legacy"] is False
     assert cfg["allow_imbalanced"] is False
     assert cfg["min_train_rows"] >= 200

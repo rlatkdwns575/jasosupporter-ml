@@ -1,0 +1,14 @@
+{
+  "id": "APP_004",
+  "companyName": "지원기록 기업 04",
+  "position": "서비스 기획",
+  "status": "준비중",
+  "jobPostingUrl": "",
+  "deadline": null,
+  "notes": "마감 미입력",
+  "linkedExperienceIds": [
+    "EXP_030"
+  ],
+  "submittedEssayVersionIds": [],
+  "linkedInterviewAnswerIds": []
+}

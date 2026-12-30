@@ -94,10 +94,48 @@ class PadCollator:
         return {key: torch.tensor(value) for key, value in batch.items()}
 
 
+def load_pretrained_model(base_model: str, model_kwargs: dict[str, Any]):
+    """Qwen3 CausalLM 과 Qwen3.8 ConditionalGeneration 을 같은 학습 경로로 연다."""
+    from transformers import AutoConfig, AutoModelForCausalLM
+
+    config = AutoConfig.from_pretrained(base_model, trust_remote_code=True)
+    architectures = [str(name) for name in (getattr(config, "architectures", None) or [])]
+    needs_vl = any(
+        "ConditionalGeneration" in name or "ImageTextToText" in name for name in architectures
+    )
+    if needs_vl:
+        try:
+            from transformers import AutoModelForImageTextToText
+        except ImportError as exc:
+            raise RuntimeError(
+                "Qwen/Qwen3.8-27B 로드에는 transformers 5 가 필요합니다. "
+                "RunPod에서는 pip install -r requirements-runpod.txt"
+            ) from exc
+        print(f"Loading {base_model} as ImageTextToText ({', '.join(architectures)}).")
+        return AutoModelForImageTextToText.from_pretrained(base_model, **model_kwargs)
+    return AutoModelForCausalLM.from_pretrained(base_model, **model_kwargs)
+
+
+def _disable_cache(model: Any, pad_token_id: int | None) -> None:
+    config = getattr(model, "config", None)
+    if config is None:
+        return
+    if hasattr(config, "use_cache"):
+        config.use_cache = False
+    if pad_token_id is not None and hasattr(config, "pad_token_id"):
+        config.pad_token_id = pad_token_id
+    text_config = getattr(config, "text_config", None)
+    if text_config is not None:
+        if hasattr(text_config, "use_cache"):
+            text_config.use_cache = False
+        if pad_token_id is not None and hasattr(text_config, "pad_token_id"):
+            text_config.pad_token_id = pad_token_id
+
+
 def _load_model(cfg: dict[str, Any]):
     import torch
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from transformers import AutoTokenizer
 
     base_model = cfg["base_model"]
     lora_cfg = cfg["lora"]
@@ -143,9 +181,8 @@ def _load_model(cfg: dict[str, Any]):
         model_kwargs["torch_dtype"] = torch.float32
         print("CUDA 없음 — CPU float32 LoRA 입니다. 스모크만 짧게 실행하세요.")
 
-    model = AutoModelForCausalLM.from_pretrained(base_model, **model_kwargs)
-    model.config.use_cache = False
-    model.config.pad_token_id = tokenizer.pad_token_id
+    model = load_pretrained_model(base_model, model_kwargs)
+    _disable_cache(model, tokenizer.pad_token_id)
     if use_4bit:
         model = prepare_model_for_kbit_training(model)
     else:

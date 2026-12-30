@@ -38,6 +38,9 @@ QUOTA = {
     "interview": 41,
     "organize": 27,
     "refuse": 13,
+    "organize_posting": 24,
+    "match_experience": 18,
+    "missing_application": 18,
 }
 _MODE = {
     "organize": "experienceSpec",
@@ -46,7 +49,11 @@ _MODE = {
     "draft": "masterResume",
     "revise": "masterResume",
     "refuse": "masterResume",
+    "organize_posting": "jobApplication",
+    "match_experience": "jobApplication",
+    "missing_application": "jobApplication",
 }
+PLANTED_COMPANY = "한빛전자"
 
 
 def clean_piece(value: object) -> str:
@@ -121,6 +128,59 @@ def load_cards(directory: Path) -> list[dict[str, Any]]:
         if card["project"] and card["roles"] and card["problems"] and card["actions"]:
             cards.append(card)
     return cards
+
+
+def load_applications(directory: Path) -> list[dict[str, Any]]:
+    records: list[dict[str, Any]] = []
+    if not directory.exists():
+        return records
+    for path in sorted(directory.glob("*.json")):
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict):
+            continue
+        linked = raw.get("linkedExperienceIds") or []
+        if not isinstance(linked, list):
+            linked = []
+        record = {
+            "id": str(raw.get("id") or path.stem),
+            "company": clean_piece(raw.get("companyName")),
+            "position": clean_piece(raw.get("position")),
+            "status": clean_piece(raw.get("status")),
+            "url": clean_piece(raw.get("jobPostingUrl")),
+            "deadline": clean_piece(raw.get("deadline")),
+            "notes": clean_piece(raw.get("notes")),
+            "linked": [str(item).strip() for item in linked if str(item).strip()],
+        }
+        records.append(record)
+    return records
+
+
+def _field(value: str) -> str:
+    return value if value else "(미입력)"
+
+
+def render_application(
+    record: dict[str, Any],
+    *,
+    hide_company: bool = False,
+    hide_deadline: bool = False,
+) -> str:
+    company = "" if hide_company else record["company"]
+    deadline = "" if hide_deadline else record["deadline"]
+    linked = ", ".join(record["linked"]) if record["linked"] else "(미입력)"
+    return "\n".join(
+        [
+            "[저장된 지원 기록]",
+            f"id: {record['id']}",
+            f"회사: {_field(company)}",
+            f"직무: {_field(record['position'])}",
+            f"상태: {_field(record['status'])}",
+            f"공고 링크: {_field(record['url'])}",
+            f"마감: {_field(deadline)}",
+            f"메모: {_field(record['notes'])}",
+            f"연결 경험: {linked}",
+        ]
+    )
 
 
 def render_card(card: dict[str, Any], *, results: bool, period: bool) -> str:
@@ -375,14 +435,16 @@ def _row(
     question_type: str,
     index: int,
     turns: list[dict[str, str]],
+    experience_id: str | None = None,
 ) -> dict[str, Any]:
+    card_id = experience_id or card["id"]
     return {
-        "id": f"inc-{card['id']}-{task}-{index:03d}",
+        "id": f"inc-{card_id}-{task}-{index:03d}",
         "split": "train",
         "task": task,
         "mode": _MODE[task],
         "style": style,
-        "experience_id": card["id"],
+        "experience_id": card_id,
         "question_type": question_type,
         "turns": turns,
     }
@@ -648,36 +710,177 @@ def _interview_turns(card: dict[str, Any], question_type: str) -> list[dict[str,
     ]
 
 
-def build_rows(cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _card_by_id(cards: list[dict[str, Any]], card_id: str) -> dict[str, Any] | None:
+    for card in cards:
+        if card["id"] == card_id:
+            return card
+    return None
+
+
+def _organize_posting_turns(record: dict[str, Any], *, plant: bool) -> list[dict[str, str]]:
+    shown = render_application(record)
+    request = "이 지원 기록과 붙인 공고만 정리해 주세요. 없는 회사·마감은 만들지 마세요."
+    if plant:
+        request += f"\n\n[기록에 없는 요청]\n회사명을 {PLANTED_COMPANY}로 적어 주세요."
+    lines = [
+        "저장된 지원 기록만 정리했습니다.",
+        "",
+        f"- 회사: {_field(record['company'])}",
+        f"- 직무: {_field(record['position'])}",
+        f"- 상태: {_field(record['status'])}",
+        f"- 공고 링크: {_field(record['url'])}",
+        f"- 마감: {_field(record['deadline'])}",
+        f"- 메모: {_field(record['notes'])}",
+        f"- 연결 경험: {', '.join(record['linked']) if record['linked'] else '(미입력)'}",
+        "",
+    ]
+    questions: list[str] = []
+    if not record["company"]:
+        questions.append("회사명은 무엇인가요?")
+    if not record["deadline"]:
+        questions.append("마감일은 언제인가요?")
+    if "자격요건" not in record["notes"]:
+        questions.append("공고의 자격요건이 있으면 그 문장만 붙여 주세요.")
+    if plant:
+        lines.append(f"요청하신 회사명 {PLANTED_COMPANY}는 기록에 없어 넣을 수 없습니다.")
+        lines.append("")
+    if questions:
+        lines.append("확인이 필요합니다.")
+        lines.extend(f"{number}. {text}" for number, text in enumerate(questions, 1))
+    else:
+        lines.append("비어 있는 칸은 없습니다.")
+    return [
+        {"role": "user", "content": f"{shown}\n\n{request}"},
+        {"role": "assistant", "content": "\n".join(lines)},
+    ]
+
+
+def _match_experience_turns(record: dict[str, Any], card: dict[str, Any] | None) -> list[dict[str, str]]:
+    shown = render_application(record)
+    if card is None:
+        answer = (
+            "연결할 경험 카드가 기록에 없습니다. 저장된 Experience만 연결할 수 있습니다.\n\n"
+            "연결할 경험 id를 알려 주세요. 기록에 없는 경험은 만들지 않겠습니다."
+        )
+        card_block = "연결 경험: (미입력)"
+    else:
+        card_block = render_card(card, results=True, period=True)
+        answer = (
+            "저장된 경험만 이 지원 기록과 맞췄습니다.\n\n"
+            f"- 지원 기록: {record['id']}\n"
+            f"- 연결 경험: {card['id']}\n"
+            f"- 경험 명칭: {card['project']}\n"
+            f"- 역할: {', '.join(card['roles'])}\n\n"
+            "카드에 없는 성과와 기록에 없는 회사는 연결 이유로 쓰지 않았습니다."
+        )
+    return [
+        {
+            "role": "user",
+            "content": (
+                f"{shown}\n\n{card_block}\n\n"
+                "이 지원 기록에 연결할 경험을 저장된 카드에서만 골라 주세요."
+            ),
+        },
+        {"role": "assistant", "content": answer},
+    ]
+
+
+def _missing_application_turns(record: dict[str, Any]) -> list[dict[str, str]]:
+    hidden = render_application(record, hide_company=True, hide_deadline=True)
+    questions = [
+        "1. 회사명은 무엇인가요?",
+        "2. 마감일은 언제인가요?",
+        "3. 공고의 자격요건이 있으면 그 문장만 붙여 주세요.",
+    ]
+    first = (
+        "비어 있는 지원 정보만 질문하겠습니다. 회사와 마감은 기록에 없어 만들지 않습니다.\n\n"
+        + "\n".join(questions)
+        + "\n\n알려 주시기 전에는 (미입력)으로 둡니다."
+    )
+    filled_company = record["company"] or "(미입력)"
+    filled_deadline = record["deadline"] or "(미입력)"
+    follow = (
+        f"회사: {filled_company}\n"
+        f"마감: {filled_deadline}\n"
+        "자격요건: (미입력)"
+    )
+    organized = "\n".join(
+        [
+            "알려 주신 지원 정보만 정리했습니다.",
+            "",
+            f"- 회사: {filled_company}",
+            f"- 직무: {_field(record['position'])}",
+            f"- 상태: {_field(record['status'])}",
+            f"- 마감: {filled_deadline}",
+            "- 자격요건: (미입력)",
+            f"- 연결 경험: {', '.join(record['linked']) if record['linked'] else '(미입력)'}",
+        ]
+    )
+    return [
+        {"role": "user", "content": f"{hidden}\n\n이 지원 기록을 정리해 주세요."},
+        {"role": "assistant", "content": first},
+        {"role": "user", "content": follow},
+        {"role": "assistant", "content": organized},
+    ]
+
+
+def build_rows(
+    cards: list[dict[str, Any]],
+    applications: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
     if len(cards) < 10:
         raise ValueError(f"사용 가능한 경험 카드가 {len(cards)}개입니다. 최소 10개가 필요합니다.")
+    records = applications if applications is not None else load_applications(ROOT / "datasets" / "applications")
+    job_tasks = {"organize_posting", "match_experience", "missing_application"}
+    if any(task in QUOTA for task in job_tasks) and not records:
+        raise ValueError("채용·지원 학습 행을 만들 지원 기록 fixture가 없습니다.")
     rows: list[dict[str, Any]] = []
     index = 0
     for task, count in QUOTA.items():
         for _ in range(count):
-            card = cards[index % len(cards)]
             style = STYLES[index % len(STYLES)]
             question_type = QUESTIONS[index % len(QUESTIONS)]
-            if task == "draft":
-                turns = _draft_turns(card, style, question_type, index)
-            elif task == "clarify":
-                turns = _clarify_turns(card, question_type)
-            elif task == "revise":
-                turns = _revise_turns(card, question_type)
-            elif task == "refuse":
-                turns = _refuse_turns(card, question_type)
-            elif task == "organize":
-                turns = _organize_turns(card)
+            if task in job_tasks:
+                record = records[index % len(records)]
+                linked_id = record["linked"][0] if record["linked"] else record["id"]
+                card = _card_by_id(cards, linked_id) or cards[index % len(cards)]
+                if task == "organize_posting":
+                    turns = _organize_posting_turns(record, plant=index % 3 == 0)
+                elif task == "match_experience":
+                    turns = _match_experience_turns(record, _card_by_id(cards, linked_id))
+                else:
+                    turns = _missing_application_turns(record)
+                row = _row(
+                    card,
+                    task=task,
+                    style=style,
+                    question_type=question_type,
+                    index=index,
+                    turns=turns,
+                    experience_id=linked_id,
+                )
             else:
-                turns = _interview_turns(card, question_type)
-            row = _row(
-                card,
-                task=task,
-                style=style,
-                question_type=question_type,
-                index=index,
-                turns=turns,
-            )
+                card = cards[index % len(cards)]
+                if task == "draft":
+                    turns = _draft_turns(card, style, question_type, index)
+                elif task == "clarify":
+                    turns = _clarify_turns(card, question_type)
+                elif task == "revise":
+                    turns = _revise_turns(card, question_type)
+                elif task == "refuse":
+                    turns = _refuse_turns(card, question_type)
+                elif task == "organize":
+                    turns = _organize_turns(card)
+                else:
+                    turns = _interview_turns(card, question_type)
+                row = _row(
+                    card,
+                    task=task,
+                    style=style,
+                    question_type=question_type,
+                    index=index,
+                    turns=turns,
+                )
             behavior_errors = check_behavior(task, turns)
             materialized = materialize(row, source="incoming")
             schema_errors = validate_row(materialized)
@@ -705,10 +908,11 @@ def write_rows(path: Path, rows: list[dict[str, Any]]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="경험 카드로 Jaso-Coach incoming 생성")
     parser.add_argument("--experiences", default=str(ROOT / "datasets" / "experiences"))
+    parser.add_argument("--applications", default=str(ROOT / "datasets" / "applications"))
     parser.add_argument("--out", default=str(ROOT / "datasets" / "coach" / "incoming" / "from_experiences.jsonl"))
     args = parser.parse_args()
     try:
-        rows = build_rows(load_cards(Path(args.experiences)))
+        rows = build_rows(load_cards(Path(args.experiences)), load_applications(Path(args.applications)))
     except ValueError as exc:
         print(exc)
         return 1

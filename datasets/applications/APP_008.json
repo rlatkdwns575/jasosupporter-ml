@@ -1,0 +1,14 @@
+{
+  "id": "APP_008",
+  "companyName": "지원기록 기업 08",
+  "position": "협업 코디네이터",
+  "status": "서류",
+  "jobPostingUrl": "",
+  "deadline": "2026-06-01",
+  "notes": "카드 EXP_003만 연결",
+  "linkedExperienceIds": [
+    "EXP_003"
+  ],
+  "submittedEssayVersionIds": [],
+  "linkedInterviewAnswerIds": []
+}

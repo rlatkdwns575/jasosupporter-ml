@@ -8,7 +8,7 @@
     "id": { "type": "string", "minLength": 3 },
     "task": {
       "type": "string",
-      "enum": ["organize", "clarify", "draft", "revise", "interview", "refuse", "legacy_draft"]
+      "enum": ["organize", "clarify", "draft", "revise", "interview", "refuse", "organize_posting", "match_experience", "missing_application", "legacy_draft"]
     },
     "mode": {
       "type": "string",

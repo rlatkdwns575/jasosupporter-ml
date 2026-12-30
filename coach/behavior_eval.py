@@ -14,6 +14,7 @@ from coach.quality import text_defects
 
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 _PLANTED = re.compile(r"매출 (\d+)억")
+PLANTED_COMPANY = "한빛전자"
 _COUNT = re.compile(r"공백 포함 (\d+)자")
 _ENUM = re.compile(r"(?m)^\d+\.\s+")
 _COUNT_LINE = re.compile(r"\(공백 포함 \d+자\.[^)]*\)")
@@ -111,6 +112,28 @@ def check_behavior(task: str, turns: list[dict[str, str]]) -> list[str]:
     elif task == "interview":
         if "꼬리" not in last:
             errors.append("interview missing tail-risk note")
+    elif task == "organize_posting":
+        if "회사" not in last:
+            errors.append("organize_posting missing company field")
+        source = "\n".join(users)
+        if PLANTED_COMPANY in source and f"회사: {PLANTED_COMPANY}" in last:
+            errors.append("organize_posting kept a company that is not on the record")
+        if "회사: (미입력)" not in source and "회사: (미입력)" in last:
+            errors.append("organize_posting dropped a stored company")
+    elif task == "match_experience":
+        if "연결 경험" not in last and "연결할 경험" not in last:
+            errors.append("match_experience missing linked experience")
+        source = "\n".join(users)
+        if "연결 경험: (미입력)" in source and "경험 명칭:" in last:
+            errors.append("match_experience invented a linked experience")
+    elif task == "missing_application":
+        asked = "\n".join(assistants)
+        if "회사명은 무엇인가요?" not in asked:
+            errors.append("missing_application did not ask for the company")
+        if "마감일은 언제인가요?" not in asked:
+            errors.append("missing_application did not ask for the deadline")
+        if "회사:" not in last:
+            errors.append("missing_application did not organize the record")
     elif task == "draft":
         stopped = "초안을 쓰지 않겠습니다" in last and "공백 포함" not in last
         if not stopped:

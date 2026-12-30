@@ -1,0 +1,14 @@
+{
+  "id": "APP_002",
+  "companyName": "지원기록 기업 02",
+  "position": "자동화 엔지니어",
+  "status": "지원완료",
+  "jobPostingUrl": "",
+  "deadline": "2026-04-01",
+  "notes": "카드 EXP_012만 연결",
+  "linkedExperienceIds": [
+    "EXP_012"
+  ],
+  "submittedEssayVersionIds": [],
+  "linkedInterviewAnswerIds": []
+}
