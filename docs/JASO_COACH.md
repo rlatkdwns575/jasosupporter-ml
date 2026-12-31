@@ -89,7 +89,7 @@ python -m sft.train_coach --config configs/jaso_coach_runpod.yaml
 
 ## RunPod
 
-1. RTX 4090 24GB 팟을 연다. 컨테이너 디스크와 `/workspace` 볼륨은 각각 40GB 이상.
+1. RTX 4090 24GB 팟을 연다. 컨테이너 디스크와 `/workspace` 볼륨은 각각 80GB 이상. 27B bf16 가중치가 약 54GB다.
 2. 이 저장소를 팟에 두고 루트에서 `bash runpod/start.sh`를 실행한다. 의존성이 없으면 `requirements-runpod.txt`를 먼저 설치한다.
 3. Hugging Face 캐시는 `/workspace/hf-cache`, 어댑터는 `/workspace/outputs/jaso-coach`에 남는다.
 4. 종료 코드 2면 경험 카드가 부족해 게이트가 닫힌 것이다. 팟을 끄고 원인을 확인한다.
@@ -116,4 +116,4 @@ python -m sft.merge_lora --adapter /workspace/outputs/jaso-coach --out /workspac
 1. `system`: `coach.contract.build_system(mode, style)`
 2. 이어서 사용자와 코치의 실제 턴. 경험 카드는 사용자 메시지 안에 둔다.
 
-모드와 출력 형식 문자열이 앱과 같아야 한다. 앱은 `/api/chat`에 `qwen3.8:27b`를 호출하고, 스타일 이름을 모델 태그로 쓰지 않는다. 평가 절차는 [코치 답변 평가](EVAL_BEFORE_AFTER.md)에 있다.
+모드와 출력 형식 문자열이 앱과 같아야 한다. 앱은 `/api/chat`에 `qwen3.8:27b`를 호출하고, 스타일 이름을 모델 태그로 쓰지 않는다. 생성이 끝나면 모든 출력 형식의 답을 FastAPI `/chat/ground`가 선택 카드와 지원 기록에 대조한다. 평가 절차는 [코치 답변 평가](EVAL_BEFORE_AFTER.md)에 있다.

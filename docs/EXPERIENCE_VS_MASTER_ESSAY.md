@@ -381,16 +381,17 @@ LG PuriHair는 ...
 | 산출물 | Experience 카드 | EssayVersion |
 | 문체 | 기록체, 사실 | 두괄식 완성 글 |
 | AI 역할 | 구조화, 빠진 사실 질문 | 선택 경험으로 초안 작성 |
-| 학습 데이터 | Dataset A | Dataset B (Writing SFT) |
+| 학습 데이터 | 경험 카드에서 조립한 대화 | 선택 경험으로 쓰는 문항 대화 |
 
 역할 분리:
 
 ```
-사용자 경험        → RAG / Experience 카드
-회사 현재 정보     → Web / Company Research
-작성 방식          → QLoRA Fine-Tuning
-개인정보           → PII Placeholder + PPFT
-신뢰성             → Fact / Structure / Evidence Validator
+사용자 경험        → Experience 카드, 생성 중 lookup_experience
+지원 기록          → lookup_application
+작성 방식          → ART 과제와 출력 형식 프롬프트
+예정 학습          → Qwen/Qwen3.8-27B QLoRA. 어댑터는 아직 없다
+현재 추론          → 순정 qwen3.8:27b
+신뢰성             → 모든 출력 형식의 /chat/ground
 ```
 
 AI는 경험을 암기하지 않는다.  

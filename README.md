@@ -14,12 +14,18 @@ jaso-balance      jaso-evidence   jaso-insight jaso-scan
 ```text
 datasets/experiences  →  coach/from_experiences  →  datasets/coach
         ↓
-QLoRA, assistant 토큰만 (Qwen/Qwen3.8-27B)
+QLoRA 설정, assistant 토큰만 (Qwen/Qwen3.8-27B)
         ↓
-merge → GGUF
+merge → GGUF → jaso-coach-27b  (어댑터가 생긴 뒤)
+
+앱 경로
+  순정 qwen3.8:27b
+  → ART 과제·출력 형식 프롬프트
+  → 조회 도구 최대 2회
+  → /chat/ground  (모든 출력 형식)
 ```
 
-앱 생성과 평가는 이 PC의 순정 `qwen3.8:27b`다. 이 저장소에는 아직 27B 어댑터가 없고, 앱도 학습 태그를 호출하지 않는다. 학습본이 생기면 `jaso-coach-27b`로 따로 등록한다. `jaso-balance` 등 네 이름은 출력 형식이고, Ollama 태그로 만들지 않는다.
+앱 생성과 평가는 이 PC의 순정 `qwen3.8:27b`다. 이 저장소에는 아직 27B 어댑터가 없고, 앱도 학습 태그를 호출하지 않는다. 학습본이 생기면 `jaso-coach-27b`로 따로 등록한다. `jaso-balance` 등 네 이름은 출력 형식이고, Ollama 태그로 만들지 않는다. 생성이 끝나면 앱은 모든 출력 형식의 답을 FastAPI `/chat/ground`로 선택 카드와 지원 기록에 대조한다.
 
 명령의 세부 순서, SSH, GGUF, 앱 연결, 실패했을 때의 조치는 [학습 가이드](docs/TRAINING_GUIDE.txt)에 있습니다.  
 학습이 맞추는 행동과 손실은 [Jaso-Coach 학습 방향](docs/JASO_COACH.md)에 있습니다.  
@@ -122,7 +128,7 @@ python -m sft.train_coach --config configs/jaso_coach_local.yaml
 
 1. [RunPod](https://www.runpod.io)에서 RTX 4090 24GB 팟을 엽니다.
 2. 템플릿은 Runpod PyTorch, 또는 이미지 `pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime`을 고릅니다.
-3. Container disk와 `/workspace` Volume disk를 각각 40GB 이상으로 두고, SSH를 켭니다. 시작 명령은 비웁니다.
+3. Container disk와 `/workspace` Volume disk를 각각 80GB 이상으로 두고, SSH를 켭니다. 시작 명령은 비웁니다. `Qwen/Qwen3.8-27B` bf16 가중치가 약 54GB입니다.
 4. 팟 안에서 저장소를 받고 학습합니다.
 
 ```bash
@@ -157,7 +163,7 @@ python -m sft.merge_lora \
 
 ## 학습 후
 
-병합한 가중치를 GGUF `Q4_K_M`으로 만드는 명령은 [학습 가이드](docs/TRAINING_GUIDE.txt) 7장에 있습니다. 앱과 평가는 스타일 이름을 모델로 등록하지 않습니다. 생성 모델은 `qwen3.8:27b`이고, 앱 `.env`는 8장에 있습니다.
+병합한 가중치를 GGUF `Q4_K_M`으로 만드는 명령은 [학습 가이드](docs/TRAINING_GUIDE.txt) 7장에 있습니다. 앱과 평가는 스타일 이름을 모델로 등록하지 않습니다. 지금 생성 모델은 순정 `qwen3.8:27b`이고, 앱 `.env`는 8장에 있습니다. 학습본이 생기면 `jaso-coach-27b`로 따로 등록하고, 그 전에는 앱 호출 이름을 바꾸지 않습니다. 생성 후 근거 검증은 앱의 `/chat/ground`입니다.
 
 ```bash
 ollama pull qwen3.8:27b
@@ -166,9 +172,9 @@ ollama list
 
 ## 평가
 
-학습을 시작하기 전에 `datasets/coach/test.jsonl`을 최종 비교 세트로 복사해 둔다. 그 문항은 학습과 평가기 적합에 넣지 않는다. 생성 모델은 순정 `qwen3.8:27b`다. 스타일 이름은 모델 태그로 넣지 않는다.
+학습을 시작하기 전에 `datasets/coach/test.jsonl`을 최종 비교 세트로 복사해 둔다. 그 문항은 학습에 넣지 않는다. 생성 모델은 순정 `qwen3.8:27b`다. 스타일 이름은 모델 태그로 넣지 않는다.
 
-평가는 실험 1 학습 효과, 실험 2 하네스 효과, 실험 3 평가기 일치율로 나눈다. 절차는 [코치 답변 평가](docs/EVAL_BEFORE_AFTER.md)에 있다. 시드 평가기는 `evalopt/jaso_seed.json`이다. EvalOpt는 코치 가중치를 바꾸지 않는다. 아직 재지 않은 수치는 적지 않는다.
+평가는 FActScore로 사실성, TICK으로 문항 적합성과 인사이트, IFEval 방식의 코드 검사로 구조와 출력 형식을 본다. 세 축을 한 숫자로 합치지 않는다. 결과는 자동 평가 기반이다. 하네스 비교의 새 경로는 앱의 `/chat/ground`이고, 모든 출력 형식에 적용한다. 64건은 실험 설계이고, 아직 모델 평가를 실행하지 않았다. EvalOpt는 사람 선호 데이터가 없어 보류하며, `evalopt/`는 연구 이력으로 남긴다. 절차는 [코치 답변 평가](docs/EVAL_BEFORE_AFTER.md)에 있다. 아직 재지 않은 수치는 적지 않는다. `python -m coach.behavior_eval`은 학습 JSONL 검사이고, 모델 답변 성능이 아니다.
 
 ## 디렉터리
 
@@ -183,6 +189,6 @@ datasets/
 runpod/           start.sh, Dockerfile
 schemas/          경험 카드와 코치 샘플 스키마
 docs/             학습 가이드, 방향, 코치 답변 평가
-evalopt/          사람 선호로 고칠 시드 평가기. frozen 결과는 Git에 없다
+evalopt/          EvalOpt 연구 이력. 사람 선호 평가를 보류한 상태
 outputs/          어댑터와 병합 결과. Git에 올리지 않는다
 ```

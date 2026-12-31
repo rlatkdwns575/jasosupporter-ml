@@ -57,9 +57,9 @@ jaso-balance, jaso-evidence, jaso-insight, jaso-scan 은 출력 형식이다.
 
     git --version
 
-1.3. 빈 디스크 30GB 이상.
-    베이스 모델이 약 8GB이고, 학습 중 체크포인트와 캐시가 더 든다.
-    RunPod를 쓸 때도 마지막 GGUF를 이 PC에 받을 자리가 2~3GB 필요하다.
+1.3. 빈 디스크 80GB 이상.
+    Qwen/Qwen3.8-27B bf16 가중치가 약 54GB이고, 학습 중 체크포인트와 캐시가 더 든다.
+    RunPod를 쓸 때도 마지막 Q4_K_M GGUF를 이 PC에 받을 자리가 약 18GB 필요하다.
 
 1.4. 이 PC에서 앱을 돌릴 계획이면 Ollama가 설치되어 있어야 한다.
     학습 자체에는 Ollama가 필요 없다. 7장에서 쓴다.
@@ -336,10 +336,10 @@ JSONL은 GitHub에 없다. 경험 카드에서 다시 만든다. 카드에 없�
      더 새로운 Runpod PyTorch 템플릿을 써도 된다. 그 이미지에 torch가 이미 있어야 한다.
      requirements-runpod.txt 는 torch를 다시 설치하지 않는다.
 
-     저장 공간. 둘 다 40GB 이상으로 둔다.
+     저장 공간. 둘 다 80GB 이상으로 둔다. 27B bf16 가중치가 약 54GB다.
 
-     Container disk: 40GB 이상. 여기 있는 파일은 팟을 끄면 지워질 수 있다.
-     Volume disk: 40GB 이상. 마운트 경로는 /workspace. 팟을 Stop 해도 남는다.
+     Container disk: 80GB 이상. 여기 있는 파일은 팟을 끄면 지워질 수 있다.
+     Volume disk: 80GB 이상. 마운트 경로는 /workspace. 팟을 Stop 해도 남는다.
      Terminate 하면 Volume disk도 지워진다. 파일을 받기 전에는 Terminate 하지 않는다.
 
      SSH terminal access를 켠다.
@@ -430,8 +430,8 @@ JSONL은 GitHub에 없다. 경험 카드에서 다시 만든다. 카드에 없�
      bash runpod/start.sh
 
 6.9. 결과를 내 PC로 복사한다.
-     병합 폴더가 약 8GB다. 7장에서 GGUF로 줄일 것이므로 병합 결과를 받는다.
-     어댑터만 받아 내 PC에서 병합하려면 GPU와 8GB 이상의 여유 RAM이 필요하다.
+     병합 폴더가 약 54GB다. 7장에서 GGUF로 줄일 것이므로 병합 결과를 받는다.
+     어댑터만 받아 내 PC에서 병합하려면 27B를 올릴 GPU와 수십 GB의 여유 RAM이 필요하다.
      이 PC에 그게 없으면 병합은 6.7에서 끝낸 상태를 받는다.
 
      Connect 탭의 SSH 명령에서 IP, 포트, 키를 그대로 쓴다.
@@ -479,12 +479,12 @@ Ollama는 GGUF를 읽는다. 병합된 Hugging Face 폴더를 그대로 create �
       cd llama.cpp
       python -m pip install -r requirements.txt
 
-      변환. 입력 폴더는 병합 결과다. bf16 GGUF는 중간 파일이고 약 8GB다.
+      변환. 입력 폴더는 병합 결과다. bf16 GGUF는 중간 파일이고 약 54GB다.
 
       python convert_hf_to_gguf.py D:\models\jaso-coach-merged --outtype bf16 --outfile D:\models\jaso-coach-bf16.gguf
 
       성공 로그에 exported 또는 successfully 가 보인다.
-      다음으로 Q4_K_M 양자화를 한다. 결과 파일은 약 2.5GB다.
+      다음으로 Q4_K_M 양자화를 한다. 결과 파일은 약 18GB다.
 
       Windows는 llama.cpp 릴리스의 llama-quantize.exe 를 쓴다.
       https://github.com/ggml-org/llama.cpp/releases 에서 win, cuda 또는 cpu 압축을 받아 푼다.
@@ -502,9 +502,11 @@ Ollama는 GGUF를 읽는다. 병합된 Hugging Face 폴더를 그대로 create �
 
 7.2. 앱과 평가가 쓰는 모델.
 
-      앱 생성과 평가는 qwen3.8:27b 하나다.
+      지금 앱 생성과 평가는 순정 qwen3.8:27b 하나다.
       jaso-balance, jaso-evidence, jaso-insight, jaso-scan 은 출력 형식이다.
       스타일 이름으로 ollama create 를 하지 않는다.
+      학습본이 생기면 Q4_K_M 을 jaso-coach-27b 로 따로 등록한다.
+      그 전에는 앱 호출 이름을 qwen3.8:27b 로 둔다.
 
       ollama pull qwen3.8:27b
       ollama list
@@ -534,7 +536,9 @@ JasoSupporter 백엔드의 .env 에서 허용 목록은 qwen3.8:27b 하나다.
 Ollama가 11434가 아닌 포트에서 떠 있으면 OLLAMA_BASE_URL만 그 포트로 바꾼다.
 백엔드를 다시 시작한 뒤 앱에서 출력 형식을 골라 한 턴을 보낸다.
 앱은 /chat/prompt 가 messages를 주면 Ollama /api/chat 으로 보내고, 시스템 문장은 학습 때와 같은 build_system 이다.
-호출 모델은 qwen3.8:27b 다. 스타일을 바꿔도 다른 모델을 호출하지 않는다.
+호출 모델은 qwen3.8:27b 다. 스타일을 바꿔도 같은 모델을 호출한다.
+생성이 끝나면 앱은 모든 출력 형식의 답을 POST /chat/ground 로 보낸다.
+허용 출처는 선택 경험 카드, 저장된 지원 기록, 붙인 공고, 도구 결과다.
 
 
 9. 막혔을 때
@@ -579,19 +583,22 @@ ollama list 에 qwen3.8:27b 가 없음
 테스트 문항은 3.1과 3.2로 다시 만든 datasets/coach/test.jsonl 로 고정한다.
 경험 ID로 나누기 전의 파일을 고정하면 같은 경험이 학습과 평가에 함께 들어간다.
 이미 복사해 둔 파일이 있으면 아래 복사를 다시 한다.
-이 파일의 경험은 평가기 적합에 넣지 않는다.
+이 파일의 경험은 학습에 넣지 않는다.
 
-    mkdir -p evalopt/frozen
-    cp datasets/coach/test.jsonl evalopt/frozen/test.jsonl
+    mkdir -p eval/frozen
+    cp datasets/coach/test.jsonl eval/frozen/test.jsonl
 
 Windows PowerShell
 
-    New-Item -ItemType Directory -Force evalopt\frozen
-    Copy-Item datasets\coach\test.jsonl evalopt\frozen\test.jsonl
+    New-Item -ItemType Directory -Force eval\frozen
+    Copy-Item datasets\coach\test.jsonl eval\frozen\test.jsonl
 
 그 다음 5장 또는 6장으로 학습한다.
-평가는 실험 1 학습 효과, 실험 2 하네스 효과, 실험 3 평가기 일치율로 나눈다.
+평가는 FActScore 사실성, TICK 문항 적합, IFEval 형식 검사로 나눈다.
+세 축을 한 숫자로 합치지 않는다. 결과는 자동 평가 기반이다.
 평가 생성 모델은 순정 qwen3.8:27b 다. 스타일 이름은 모델 태그로 넣지 않는다.
-27B 어댑터가 생기기 전에는 실험 1의 수치를 적지 않는다.
-사람 비교와 EvalOpt는 가중치를 바꾸지 않는다. 사실성 위반은 선호 점수와 따로 센다.
+27B 어댑터가 생기기 전에는 학습 전후 수치를 적지 않는다.
+64건은 실험 설계이고, 아직 모델 평가를 실행하지 않았다.
+EvalOpt는 사람 선호 데이터가 없어 보류한다. evalopt/ 는 연구 이력이다.
+사실성 위반은 적합·형식 점수와 따로 센다.
 자세한 절차는 docs/EVAL_BEFORE_AFTER.md 에 있다.
