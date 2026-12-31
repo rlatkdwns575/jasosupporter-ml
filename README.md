@@ -174,7 +174,7 @@ ollama list
 
 학습을 시작하기 전에 `datasets/coach/test.jsonl`을 최종 비교 세트로 복사해 둔다. 그 문항은 학습에 넣지 않는다. 생성 모델은 순정 `qwen3.8:27b`다. 스타일 이름은 모델 태그로 넣지 않는다.
 
-평가는 FActScore로 사실성, TICK으로 문항 적합성과 인사이트, IFEval 방식의 코드 검사로 구조와 출력 형식을 본다. 세 축을 한 숫자로 합치지 않는다. 결과는 자동 평가 기반이다. 하네스 비교의 새 경로는 앱의 `/chat/ground`이고, 모든 출력 형식에 적용한다. 64건은 실험 설계이고, 아직 모델 평가를 실행하지 않았다. EvalOpt는 사람 선호 데이터가 없어 보류하며, `evalopt/`는 연구 이력으로 남긴다. 절차는 [코치 답변 평가](docs/EVAL_BEFORE_AFTER.md)에 있다. 아직 재지 않은 수치는 적지 않는다. `python -m coach.behavior_eval`은 학습 JSONL 검사이고, 모델 답변 성능이 아니다.
+평가는 FActScore로 사실성, TICK으로 문항 적합성과 인사이트, IFEval 방식의 코드 검사로 구조와 출력 형식을 본다. 세 축을 한 숫자로 합치지 않는다. 결과는 자동 평가 기반이다. 하네스 비교의 새 경로는 앱의 `/chat/ground`이고, 모든 출력 형식에 적용한다. 64건은 실험 설계이고, 아직 모델 평가를 실행하지 않았다. 절차는 [코치 답변 평가](docs/EVAL_BEFORE_AFTER.md)에 있다. 아직 재지 않은 수치는 적지 않는다. `python -m coach.behavior_eval`은 학습 JSONL 검사이고, 모델 답변 성능이 아니다.
 
 ## 디렉터리
 
@@ -189,6 +189,6 @@ datasets/
 runpod/           start.sh, Dockerfile
 schemas/          경험 카드와 코치 샘플 스키마
 docs/             학습 가이드, 방향, 코치 답변 평가
-evalopt/          EvalOpt 연구 이력. 사람 선호 평가를 보류한 상태
+evalopt/          EvalOpt 연구 이력
 outputs/          어댑터와 병합 결과. Git에 올리지 않는다
 ```
